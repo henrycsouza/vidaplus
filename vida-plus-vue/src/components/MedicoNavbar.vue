@@ -1,60 +1,57 @@
 <template>
   <header class="medico-navbar">
     <div class="navbar-container">
-      <!-- Notificações -->
-      <div class="nav-item" @click.stop="toggleNotif" ref="notifTrigger">
-        <button
-          class="icon-btn"
-          aria-label="Notificações"
-          :aria-expanded="notifOpen"
-        >
+      <!-- NOTIFICAÇÕES -->
+      <div class="nav-item" @click.stop="toggleNotif">
+        <button class="icon-btn" aria-label="Notificações">
           <i class="fas fa-bell"></i>
-          <span v-if="unreadCount" class="badge">{{
-            unreadCount > 99 ? '99+' : unreadCount
-          }}</span>
+          <span v-if="unreadCount" class="badge">
+            {{ unreadCount > 99 ? '99+' : unreadCount }}
+          </span>
         </button>
 
+        <!-- Dropdown de Notificações -->
         <div
           v-if="notifOpen"
+          class="notif-dropdown"
           v-click-outside="closeNotif"
-          class="dropdown"
-          ref="notifDropdown"
         >
           <div class="dropdown-header">
             <h3>Notificações</h3>
             <span v-if="unreadCount" class="counter"
-              >{{ unreadCount }} não lidas</span
+              >{{ unreadCount }} novas</span
             >
           </div>
           <ul class="notif-list">
             <li
               v-for="(n, i) in notifications"
               :key="i"
-              @click="markAsRead(i)"
               class="notif-item"
               :class="{ unread: !n.read }"
+              @click="markAsRead(i)"
             >
-              <div class="notif-text">
+              <div class="notif-content">
                 <p class="message">{{ n.message }}</p>
                 <span class="time">{{ n.time }}</span>
               </div>
-              <div v-if="!n.read" class="unread-indicator"></div>
+              <div v-if="!n.read" class="dot"></div>
             </li>
             <li v-if="!notifications.length" class="empty">
               Nenhuma notificação
             </li>
           </ul>
+          <div class="dropdown-footer" v-if="notifications.length">
+            <button @click="markAllAsRead" class="mark-all">
+              Marcar todas como lidas
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- Perfil -->
-      <div
-        class="nav-item profile"
-        @click.stop="toggleProfile"
-        ref="profileTrigger"
-      >
+      <!-- PERFIL -->
+      <div class="nav-item profile" @click.stop="toggleProfile">
         <div class="profile-trigger">
-          <img :src="userAvatar" alt="Dr. João" class="avatar" />
+          <img :src="userAvatar" alt="Médico" class="avatar" />
           <div class="user-info">
             <span class="name">{{ userName }}</span>
             <span class="role">Médico Clínico</span>
@@ -62,11 +59,11 @@
           <i class="fas fa-chevron-down"></i>
         </div>
 
+        <!-- Dropdown do Perfil -->
         <div
           v-if="profileOpen"
+          class="profile-dropdown"
           v-click-outside="closeProfile"
-          class="dropdown right"
-          ref="profileDropdown"
         >
           <ul>
             <li @click="goTo('perfilmedico')">
@@ -76,7 +73,7 @@
               <i class="fas fa-cog"></i> Configurações
             </li>
             <li @click="goTo('atendimento')">
-              <i class="fas fa-notes-medical"></i> Meus Atendimentos
+              <i class="fas fa-notes-medical"></i> Atendimentos
             </li>
             <li class="divider"></li>
             <li @click="logout" class="danger">
@@ -90,21 +87,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 
-// Diretiva simples para fechar ao clicar fora
+// Diretiva click outside
 const vClickOutside = {
   mounted(el, binding) {
-    el.clickOutsideEvent = (event) => {
-      if (!(el === event.target || el.contains(event.target))) {
-        binding.value()
-      }
+    el.clickOutside = (e) => {
+      if (!el.contains(e.target)) binding.value()
     }
-    document.addEventListener('click', el.clickOutsideEvent)
+    document.addEventListener('click', el.clickOutside)
   },
   unmounted(el) {
-    document.removeEventListener('click', el.clickOutsideEvent)
+    document.removeEventListener('click', el.clickOutside)
   }
 }
 
@@ -114,6 +109,7 @@ const userName = ref('Dr. João da Silva')
 const userAvatar = ref('https://randomuser.me/api/portraits/men/45.jpg')
 
 const notifications = ref([
+  { message: 'Paciente solicitou reagendamento', time: 'agora', read: false },
   {
     message: 'Paciente Ana Souza confirmou consulta',
     time: '2 min atrás',
@@ -126,11 +122,6 @@ const notifications = ref([
 const notifOpen = ref(false)
 const profileOpen = ref(false)
 
-const notifTrigger = ref(null)
-const profileTrigger = ref(null)
-const notifDropdown = ref(null)
-const profileDropdown = ref(null)
-
 const unreadCount = computed(
   () => notifications.value.filter((n) => !n.read).length
 )
@@ -138,15 +129,11 @@ const unreadCount = computed(
 function toggleNotif() {
   notifOpen.value = !notifOpen.value
   profileOpen.value = false
-  if (notifOpen.value)
-    nextTick(() => positionDropdown(notifDropdown, notifTrigger))
 }
 
 function toggleProfile() {
   profileOpen.value = !profileOpen.value
   notifOpen.value = false
-  if (profileOpen.value)
-    nextTick(() => positionDropdown(profileDropdown, profileTrigger, 'right'))
 }
 
 function closeNotif() {
@@ -154,6 +141,14 @@ function closeNotif() {
 }
 function closeProfile() {
   profileOpen.value = false
+}
+
+function markAsRead(i) {
+  notifications.value[i].read = true
+}
+
+function markAllAsRead() {
+  notifications.value.forEach((n) => (n.read = true))
 }
 
 function goTo(route) {
@@ -166,45 +161,16 @@ function logout() {
   router.push('/login')
 }
 
-function markAsRead(i) {
-  notifications.value[i].read = true
-}
-
-// Posicionamento perfeito do dropdown (nunca sai da tela)
-function positionDropdown(dropdownEl, triggerEl, align = 'left') {
-  if (!dropdownEl.value || !triggerEl.value) return
-
-  nextTick(() => {
-    const dropdown = dropdownEl.value
-    const trigger = triggerEl.value.getBoundingClientRect()
-    const dropdownRect = dropdown.getBoundingClientRect()
-
-    let left =
-      align === 'right' ? trigger.right - dropdownRect.width : trigger.left
-
-    const padding = 16
-    if (left < padding) left = padding
-    if (left + dropdownRect.width > window.innerWidth - padding) {
-      left = window.innerWidth - dropdownRect.width - padding
-    }
-
-    dropdown.style.position = 'fixed'
-    dropdown.style.top = `${trigger.bottom + 8}px`
-    dropdown.style.left = `${left}px`
-    dropdown.style.minWidth = '300px'
-  })
-}
-
-onMounted(() => {
-  // Simula nova notificação após 10s
-  setTimeout(() => {
+// Nova notificação a cada 15s (só pra demo)
+setInterval(() => {
+  if (Math.random() > 0.7) {
     notifications.value.unshift({
-      message: 'Paciente solicitou reagendamento',
+      message: 'Novo paciente adicionado à fila',
       time: 'agora',
       read: false
     })
-  }, 10000)
-})
+  }
+}, 15000)
 </script>
 
 <style scoped>
@@ -217,11 +183,11 @@ onMounted(() => {
   background: white;
   border-bottom: 1px solid #e2e8f0;
   z-index: 1000;
-  padding: 0 2rem;
+  padding: 0 1.5rem;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
 .navbar-container {
@@ -230,65 +196,185 @@ onMounted(() => {
   gap: 1rem;
 }
 
-.nav-item {
-  position: relative;
-}
-
+/* BOTÃO NOTIFICAÇÃO */
 .icon-btn {
-  background: none;
+  position: relative;
+  background: #f8fafc;
   border: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
   font-size: 1.4rem;
   color: #475569;
   cursor: pointer;
-  padding: 8px;
-  border-radius: 50%;
-  transition: all 0.2s;
-  position: relative;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .icon-btn:hover {
-  background: #f1f5f9;
-  color: #2563eb;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
 }
 
 .badge {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 4px;
+  right: 4px;
   background: #ef4444;
   color: white;
   font-size: 0.65rem;
-  font-weight: 700;
-  min-width: 16px;
-  height: 16px;
-  border-radius: 8px;
+  font-weight: 800;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  border: 2px solid white;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid white;
 }
 
-.profile-trigger {
+/* DROPDOWN DE NOTIFICAÇÕES - AGORA RESPONSIVO E LINDO */
+.notif-dropdown {
+  position: fixed;
+  top: 78px;
+  right: 16px;
+  left: 16px;
+  max-height: calc(100vh - 100px);
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  animation: slideDown 0.3s ease;
+  z-index: 9999;
+}
+
+@media (min-width: 640px) {
+  .notif-dropdown {
+    width: 380px;
+    left: auto;
+    right: 20px;
+  }
+}
+
+.dropdown-header {
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
   display: flex;
+  justify-content: space-between;
   align-items: center;
+}
+
+.dropdown-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.counter {
+  background: rgba(255, 255, 255, 0.25);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.notif-list {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.notif-item {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
-  padding: 6px 12px 6px 6px;
-  border-radius: 12px;
+  transition: background 0.2s;
   cursor: pointer;
-  transition: all 0.2s;
+}
+
+.notif-item:hover {
   background: #f8fafc;
 }
 
+.notif-item.unread {
+  background: #f0f9ff;
+  font-weight: 600;
+}
+
+.message {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.time {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  background: #8b5cf6;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.empty {
+  padding: 30px;
+  text-align: center;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.dropdown-footer {
+  padding: 12px 20px;
+  background: #f8fafc;
+  text-align: center;
+  border-top: 1px solid #e2e8f0;
+}
+
+.mark-all {
+  background: none;
+  border: none;
+  color: #8b5cf6;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* PERFIL */
+.profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #f8fafc;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
 .profile-trigger:hover {
-  background: #e2e8f0;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
 }
 
 .avatar {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #e2e8f0;
+  border: 3px solid #e0e7ff;
 }
 
 .user-info {
@@ -297,7 +383,7 @@ onMounted(() => {
 }
 
 .name {
-  font-weight: 600;
+  font-weight: 700;
   color: #1e293b;
   font-size: 0.95rem;
 }
@@ -307,127 +393,44 @@ onMounted(() => {
   color: #64748b;
 }
 
-/* Dropdown */
-.dropdown {
+.profile-dropdown {
   position: fixed;
+  top: 78px;
+  right: 16px;
+  width: 280px;
   background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
   overflow: hidden;
-  animation: fadeIn 0.2s ease;
-  z-index: 1001;
+  animation: slideDown 0.3s ease;
+  z-index: 9999;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.dropdown-header {
-  padding: 14px 20px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.dropdown-header h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.counter {
-  font-size: 0.8rem;
-  background: #2563eb;
-  color: white;
-  padding: 2px 8px;
-  border-radius: 10px;
-}
-
-.notif-list {
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.notif-item {
-  padding: 14px 20px;
-  border-bottom: 1px solid #f1f5f9;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.notif-item:hover {
-  background: #f8fafc;
-}
-
-.notif-item.unread {
-  background: #f0f9ff;
-}
-
-.message {
-  margin: 0 0 4px 0;
-  font-size: 0.95rem;
-  color: #1e293b;
-  font-weight: 500;
-}
-
-.time {
-  font-size: 0.8rem;
-  color: #94a3b8;
-}
-
-.unread-indicator {
-  width: 8px;
-  height: 8px;
-  background: #2563eb;
-  border-radius: 50%;
-}
-
-.empty {
-  padding: 20px;
-  text-align: center;
-  color: #94a3b8;
-  font-style: italic;
-}
-
-.dropdown ul {
+.profile-dropdown ul {
   list-style: none;
   padding: 8px 0;
   margin: 0;
 }
 
-.dropdown li {
-  padding: 12px 20px;
+.profile-dropdown li {
+  padding: 14px 20px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   color: #475569;
   cursor: pointer;
   transition: all 0.2s;
 }
 
-.dropdown li:hover {
-  background: #f1f5f9;
-  color: #2563eb;
+.profile-dropdown li:hover {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
 }
 
 .divider {
   height: 1px;
   background: #e2e8f0;
-  margin: 8px 0;
+  margin: 8px 20px;
 }
 
 .danger:hover {
@@ -435,17 +438,28 @@ onMounted(() => {
   color: #dc2626 !important;
 }
 
-/* Responsivo */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* RESPONSIVO */
 @media (max-width: 768px) {
   .medico-navbar {
     padding: 0 1rem;
-    height: 64px;
+    height: 66px;
   }
   .user-info {
     display: none;
   }
   .profile-trigger {
-    padding: 4px;
+    padding: 6px;
     background: none;
   }
   .profile-trigger:hover {

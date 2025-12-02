@@ -8,24 +8,28 @@
       </div>
     </header>
 
-    <!-- Filtros -->
-    <div class="filters-bar">
-      <div class="filter-group">
-        <label><i class="fas fa-calendar-day"></i> Data</label>
-        <input type="date" v-model="selectedDate" />
+    <!-- FILTROS 100% RESPONSIVOS NO CELULAR -->
+    <div class="filters-container">
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label><i class="fas fa-calendar-day"></i> Data</label>
+          <input type="date" v-model="selectedDate" class="filter-input" />
+        </div>
+
+        <div class="filter-group">
+          <label><i class="fas fa-filter"></i> Status</label>
+          <select v-model="selectedStatus" class="filter-input">
+            <option value="">Todos os agendamentos</option>
+            <option value="confirmado">Confirmados</option>
+            <option value="pendente">Pendentes</option>
+            <option value="cancelado">Cancelados</option>
+          </select>
+        </div>
+
+        <button @click="clearFilters" class="btn-clear" :disabled="!hasFilters">
+          Limpar filtros
+        </button>
       </div>
-      <div class="filter-group">
-        <label><i class="fas fa-filter"></i> Status</label>
-        <select v-model="selectedStatus">
-          <option value="">Todos os agendamentos</option>
-          <option value="confirmado">Confirmados</option>
-          <option value="pendente">Pendentes</option>
-          <option value="cancelado">Cancelados</option>
-        </select>
-      </div>
-      <button @click="clearFilters" class="btn-outline" :disabled="!hasFilters">
-        Limpar filtros
-      </button>
     </div>
 
     <!-- Lista de Agendamentos -->
@@ -103,7 +107,7 @@ const appointments = ref([
     paciente: 'João Silva',
     horario: '09:00',
     status: 'pendente',
-    data: '2025-08-15',
+    data: '2025-12-02',
     motivo: 'Retorno - Hipertensão',
     convenio: 'Unimed',
     avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
@@ -113,7 +117,7 @@ const appointments = ref([
     paciente: 'Maria Souza',
     horario: '10:30',
     status: 'confirmado',
-    data: '2025-08-15',
+    data: '2025-12-02',
     motivo: 'Primeira consulta',
     convenio: 'Particular',
     avatar: 'https://randomuser.me/api/portraits/women/44.jpg'
@@ -123,30 +127,10 @@ const appointments = ref([
     paciente: 'Lucas Santos',
     horario: '14:00',
     status: 'pendente',
-    data: '2025-08-15',
+    data: '2025-12-02',
     motivo: 'Exames de rotina',
     convenio: 'Bradesco Saúde',
     avatar: 'https://randomuser.me/api/portraits/men/68.jpg'
-  },
-  {
-    id: 4,
-    paciente: 'Ana Costa',
-    horario: '15:30',
-    status: 'confirmado',
-    data: '2025-08-15',
-    motivo: 'Acompanhamento diabetes',
-    convenio: 'Amil',
-    avatar: 'https://randomuser.me/api/portraits/women/22.jpg'
-  },
-  {
-    id: 5,
-    paciente: 'Pedro Lima',
-    horario: '16:45',
-    status: 'pendente',
-    data: '2025-08-16',
-    motivo: 'Dor abdominal',
-    convenio: 'Particular',
-    avatar: 'https://randomuser.me/api/portraits/men/45.jpg'
   }
 ])
 
@@ -177,11 +161,12 @@ function clearFilters() {
 }
 
 function statusLabel(status) {
-  return (
-    { confirmado: 'Confirmado', pendente: 'Pendente', cancelado: 'Cancelado' }[
-      status
-    ] || status
-  )
+  const labels = {
+    confirmado: 'Confirmado',
+    pendente: 'Pendente',
+    cancelado: 'Cancelado'
+  }
+  return labels[status] || status
 }
 
 function formatDate(date) {
@@ -202,27 +187,26 @@ onMounted(() => {
 .agenda-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
-  padding: 2rem;
+  padding: 2rem 1rem;
   font-family: 'Inter', sans-serif;
 }
 
 .page-header {
   text-align: center;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
 .page-header h1 {
-  font-size: 2.6rem;
+  font-size: 2.8rem;
   font-weight: 900;
-  color: #1e293b;
-  margin: 0 0 0.8rem 0;
+  margin: 0 0 0.8rem;
   background: linear-gradient(135deg, #8b5cf6, #ec4899);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .date-display {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   color: #64748b;
   font-weight: 500;
 }
@@ -232,38 +216,43 @@ onMounted(() => {
   margin-right: 8px;
 }
 
-/* Filtros */
-.filters-bar {
+/* CONTAINER DOS FILTROS CENTRALIZADO */
+.filters-container {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 1.5rem;
   margin-bottom: 2.5rem;
-  flex-wrap: wrap;
+}
+
+.filters-bar {
   background: white;
-  padding: 1.2rem 2rem;
+  padding: 1.5rem;
   border-radius: 20px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 900px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  align-items: end;
 }
 
 .filter-group {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  color: #475569;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .filter-group label {
+  font-weight: 600;
+  color: #475569;
+  font-size: 0.95rem;
   display: flex;
   align-items: center;
-  gap: 8px;
-  white-space: nowrap;
+  gap: 6px;
 }
 
-.filter-group input,
-.filter-group select {
-  padding: 0.8rem 1rem;
+.filter-input {
+  padding: 0.9rem 1rem;
   border: 2px solid #e2e8f0;
   border-radius: 12px;
   font-size: 1rem;
@@ -271,31 +260,31 @@ onMounted(() => {
   transition: all 0.3s;
 }
 
-.filter-group input:focus,
-.filter-group select:focus {
+.filter-input:focus {
   outline: none;
   border-color: #8b5cf6;
   box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
 }
 
-.btn-outline {
+.btn-clear {
   background: transparent;
   color: #64748b;
   border: 2px solid #e2e8f0;
-  padding: 0.8rem 1.6rem;
+  padding: 0.9rem 1.5rem;
   border-radius: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s;
+  align-self: stretch;
 }
 
-.btn-outline:hover:not(:disabled) {
-  background: #f1f5f9;
+.btn-clear:hover:not(:disabled) {
+  background: #f8faff;
   border-color: #8b5cf6;
   color: #8b5cf6;
 }
 
-.btn-outline:disabled {
+.btn-clear:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -303,8 +292,10 @@ onMounted(() => {
 /* Cards */
 .appointments-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   gap: 1.8rem;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .appointment-card {
@@ -327,11 +318,6 @@ onMounted(() => {
   background: linear-gradient(90deg, #8b5cf6, #ec4899);
 }
 
-.appointment-card:hover {
-  transform: translateY(-12px);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
-}
-
 .appointment-card.pendente::before {
   background: #fbbf24;
 }
@@ -340,7 +326,12 @@ onMounted(() => {
 }
 .appointment-card.cancelado::before {
   background: #ef4444;
-  opacity: 0.7;
+  opacity: 0.8;
+}
+
+.appointment-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
 }
 
 .card-header {
@@ -348,6 +339,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 1rem;
+  gap: 1rem;
 }
 
 .patient-info {
@@ -386,7 +378,6 @@ onMounted(() => {
   border-radius: 30px;
   font-weight: 700;
   font-size: 0.85rem;
-  align-self: center;
 }
 
 .status-badge.pendente {
@@ -407,17 +398,11 @@ onMounted(() => {
   padding-left: 76px;
 }
 
-.motivo {
-  margin: 0 0 0.5rem 0;
+.motivo,
+.convenio {
+  margin: 0.5rem 0;
   color: #475569;
   font-size: 0.95rem;
-}
-
-.convenio {
-  margin: 0;
-  color: #64748b;
-  font-size: 0.9rem;
-  font-weight: 500;
 }
 
 .card-actions {
@@ -428,8 +413,9 @@ onMounted(() => {
 }
 
 .btn-confirm,
-.btn-cancel {
-  padding: 0.8rem 1.6rem;
+.btn-cancel,
+.btn-outline {
+  padding: 0.8rem 1.4rem;
   border: none;
   border-radius: 12px;
   font-weight: 700;
@@ -447,27 +433,17 @@ onMounted(() => {
   color: white;
 }
 
-.btn-confirm:hover,
-.btn-cancel:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-}
-
 .btn-outline {
   background: transparent;
   color: #64748b;
   border: 2px solid #e2e8f0;
-  padding: 0.8rem 1.6rem;
-  border-radius: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s;
 }
 
+.btn-confirm:hover,
+.btn-cancel:hover,
 .btn-outline:hover {
-  background: #f1f5f9;
-  border-color: #8b5cf6;
-  color: #8b5cf6;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
 .empty-state {
@@ -478,30 +454,45 @@ onMounted(() => {
   font-size: 1.3rem;
 }
 
-/* Responsivo */
+/* RESPONSIVO PERFEITO */
 @media (max-width: 768px) {
+  .agenda-page {
+    padding: 1.5rem 1rem;
+  }
+  .page-header h1 {
+    font-size: 2.4rem;
+  }
+
+  .filters-bar {
+    grid-template-columns: 1fr;
+    padding: 1.2rem;
+  }
+
+  .btn-clear {
+    padding: 1rem;
+    font-size: 1rem;
+  }
+
   .appointments-grid {
     grid-template-columns: 1fr;
   }
-  .filters-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .filter-group {
-    justify-content: center;
-  }
+
   .card-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 1rem;
   }
-  .status-badge {
-    align-self: flex-start;
-  }
+
   .card-body {
     padding-left: 0;
   }
-  .patient-info {
+
+  .card-actions {
+    flex-direction: column;
+  }
+
+  .btn-confirm,
+  .btn-cancel,
+  .btn-outline {
     width: 100%;
   }
 }

@@ -446,5 +446,15 @@ function scheduleAppointment(doctor) {
   .hours {
     grid-template-columns: 1fr 1fr;
   }
+
+  .search-box input {
+    font-size: 1.02rem; 
+    padding: 0.1rem 0; 
+  }
+
+  .search-box i {
+    font-size: 1.25rem;
+    margin-right: 0.7rem;
+  }
 }
 </style>

@@ -5,75 +5,75 @@
       <p class="subtitle">Atualize suas informações e foto pessoal</p>
     </header>
 
-    <div class="profile-card">
-      <div class="card-header-bar"></div>
+    <div class="profile-container">
+      <div class="profile-card">
+        <div class="card-header-bar"></div>
 
-      <!-- Upload + Avatar -->
-      <div class="avatar-wrapper">
-        <div class="avatar-container">
-          <img
-            :src="previewPhoto || user.photo"
-            alt="Sua foto"
-            class="avatar"
-          />
-
-          <!-- Área de Upload (clicável + drag & drop) -->
-          <label for="photo-upload" class="upload-overlay">
-            <span class="upload-text">Alterar Foto</span>
-          </label>
-          <input
-            id="photo-upload"
-            type="file"
-            accept="image/*"
-            @change="onFileChange"
-            class="file-input"
-          />
+        <!-- Avatar + Upload -->
+        <div class="avatar-wrapper">
+          <div class="avatar-container">
+            <img
+              :src="previewPhoto || user.photo"
+              alt="Sua foto"
+              class="avatar"
+            />
+            <label for="photo-upload" class="upload-overlay">
+              <span class="upload-text">Alterar Foto</span>
+            </label>
+            <input
+              id="photo-upload"
+              type="file"
+              accept="image/*"
+              @change="onFileChange"
+              class="file-input"
+            />
+          </div>
+          <p class="upload-hint">Clique ou arraste uma imagem</p>
         </div>
 
-        <!-- Instrução pequena -->
-        <p class="upload-hint">Clique ou arraste uma imagem</p>
+        <!-- Formulário -->
+        <form @submit.prevent="saveProfile" class="profile-form">
+          <div class="form-group">
+            <label for="name">Nome Completo</label>
+            <input
+              id="name"
+              v-model="user.name"
+              type="text"
+              required
+              placeholder="Seu nome completo"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="email">E-mail</label>
+            <input
+              id="email"
+              v-model="user.email"
+              type="email"
+              required
+              placeholder="seu@email.com"
+            />
+          </div>
+
+          <div class="actions">
+            <button
+              type="submit"
+              class="btn save"
+              :disabled="saving || uploading"
+            >
+              <span v-if="uploading">Enviando foto...</span>
+              <span v-else-if="saving">Salvando...</span>
+              <span v-else>Salvar Alterações</span>
+            </button>
+            <button type="button" class="btn back" @click="goBack">
+              Voltar
+            </button>
+          </div>
+        </form>
       </div>
-
-      <!-- Formulário -->
-      <form @submit.prevent="saveProfile" class="profile-form">
-        <div class="form-group">
-          <label for="name">Nome Completo</label>
-          <input
-            id="name"
-            v-model="user.name"
-            type="text"
-            required
-            placeholder="Seu nome completo"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="email">E-mail</label>
-          <input
-            id="email"
-            v-model="user.email"
-            type="email"
-            required
-            placeholder="seu@email.com"
-          />
-        </div>
-
-        <div class="actions">
-          <button
-            type="submit"
-            class="btn save"
-            :disabled="saving || uploading"
-          >
-            <span v-if="uploading">Enviando foto...</span>
-            <span v-else-if="saving">Salvando...</span>
-            <span v-else>Salvar Alterações</span>
-          </button>
-          <button type="button" class="btn back" @click="goBack">Voltar</button>
-        </div>
-      </form>
     </div>
 
-    <!-- Toast Premium -->
+    <!-- Toast -->
     <transition name="toast">
       <div v-if="toast.show" class="toast" :class="toast.type">
         {{ toast.message }}
@@ -88,37 +88,31 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-// Dados do usuário
 const user = ref({
   photo: 'https://randomuser.me/api/portraits/men/32.jpg',
   name: 'João Silva',
   email: 'joao.silva@exemplo.com'
 })
 
-// Preview da nova foto (antes de salvar)
 const previewPhoto = ref('')
 const uploading = ref(false)
 const saving = ref(false)
 const toast = ref({ show: false, message: '', type: 'success' })
 
-// Quando seleciona ou arrasta uma foto
 function onFileChange(e) {
-  const file = e.target.files[0] || e.dataTransfer?.files[0]
+  const file = e.target.files[0]
   if (!file) return
 
-  // Validação básica
   if (!file.type.startsWith('image/')) {
     showToast('Por favor, selecione uma imagem válida.', 'error')
     return
   }
   if (file.size > 5 * 1024 * 1024) {
-    // 5MB
     showToast('A imagem deve ter no máximo 5MB.', 'error')
     return
   }
 
   uploading.value = true
-
   const reader = new FileReader()
   reader.onload = (event) => {
     previewPhoto.value = event.target.result
@@ -132,30 +126,14 @@ function onFileChange(e) {
   reader.readAsDataURL(file)
 }
 
-// Permitir drag & drop na área toda do avatar
-function handleDrop(e) {
-  e.preventDefault()
-  onFileChange(e)
-}
-function handleDragOver(e) {
-  e.preventDefault()
-  e.currentTarget.classList.add('dragover')
-}
-function handleDragLeave(e) {
-  e.currentTarget.classList.remove('dragover')
-}
-
 async function saveProfile() {
   if (saving.value || uploading.value) return
   saving.value = true
-
-  // Simula upload + salvamento no servidor
   await new Promise((r) => setTimeout(r, 1600))
 
-  // Salva a nova foto (em produção você enviaria para o backend aqui)
   if (previewPhoto.value) {
     user.value.photo = previewPhoto.value
-    previewPhoto.value = '' // limpa preview
+    previewPhoto.value = ''
   }
 
   saving.value = false
@@ -176,13 +154,13 @@ function showToast(message, type = 'success') {
 .profile-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
-  padding: 2rem;
+  padding: 2rem 1rem;
   font-family: 'Inter', sans-serif;
 }
 
 .page-header {
   text-align: center;
-  margin-bottom: 3.5rem;
+  margin-bottom: 3rem;
 }
 .page-header h1 {
   font-size: 3.2rem;
@@ -198,14 +176,22 @@ function showToast(message, type = 'success') {
   font-weight: 500;
 }
 
+.profile-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* CARD */
 .profile-card {
-  max-width: 560px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: 520px;
   background: white;
   border-radius: 32px;
   overflow: hidden;
   box-shadow: 0 25px 70px rgba(0, 0, 0, 0.15);
 }
+
 .card-header-bar {
   height: 10px;
   background: linear-gradient(90deg, #8b5cf6, #ec4899);
@@ -218,7 +204,6 @@ function showToast(message, type = 'success') {
 .avatar-container {
   position: relative;
   display: inline-block;
-  cursor: pointer;
 }
 .avatar {
   width: 170px;
@@ -227,13 +212,12 @@ function showToast(message, type = 'success') {
   object-fit: cover;
   border: 8px solid white;
   box-shadow: 0 15px 40px rgba(139, 92, 246, 0.4);
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease;
 }
 .avatar-container:hover .avatar {
   transform: scale(1.05);
 }
 
-/* Overlay de upload */
 .upload-overlay {
   position: absolute;
   inset: 0;
@@ -245,10 +229,8 @@ function showToast(message, type = 'success') {
   opacity: 0;
   transition: opacity 0.3s;
   cursor: pointer;
-  backdrop-filter: blur(4px);
 }
-.avatar-container:hover .upload-overlay,
-.avatar-container.dragover .upload-overlay {
+.avatar-container:hover .upload-overlay {
   opacity: 1;
 }
 .upload-text {
@@ -257,26 +239,25 @@ function showToast(message, type = 'success') {
   font-size: 1rem;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
-
 .file-input {
   position: absolute;
   inset: 0;
   opacity: 0;
   cursor: pointer;
 }
-
 .upload-hint {
   margin-top: 1rem;
   color: #94a3b8;
   font-size: 0.95rem;
 }
 
-/* Formulário */
+/* FORMULÁRIO */
 .profile-form {
   padding: 0 2.8rem 3rem;
 }
 .form-group {
   margin-bottom: 1.8rem;
+  text-align: left;
 }
 .form-group label {
   display: block;
@@ -292,6 +273,7 @@ function showToast(message, type = 'success') {
   font-size: 1.05rem;
   background: #f8faff;
   transition: all 0.3s;
+  box-sizing: border-box; /* garante que o padding não empurre pro lado */
 }
 .form-group input:focus {
   outline: none;
@@ -303,7 +285,7 @@ function showToast(message, type = 'success') {
 .actions {
   display: flex;
   gap: 1.2rem;
-  margin-top: 1rem;
+  margin-top: 2rem;
 }
 .btn {
   flex: 1;
@@ -324,7 +306,7 @@ function showToast(message, type = 'success') {
   box-shadow: 0 15px 35px rgba(16, 185, 129, 0.5);
 }
 .btn.save:disabled {
-  background: #94a3b8;
+  opacity: 0.7;
   cursor: not-allowed;
 }
 .btn.back {
@@ -335,7 +317,7 @@ function showToast(message, type = 'success') {
   background: #cbd5e1;
 }
 
-/* Toast */
+/* TOAST */
 .toast {
   position: fixed;
   bottom: 30px;
@@ -366,17 +348,34 @@ function showToast(message, type = 'success') {
   }
 }
 
-/* Responsivo */
-@media (max-width: 640px) {
-  .actions {
-    flex-direction: column;
+/* RESPONSIVO - INPUTS 100% CENTRALIZADOS NO CELULAR */
+@media (max-width: 768px) {
+  .profile-page {
+    padding: 1.5rem 1rem;
+  }
+  .page-header h1 {
+    font-size: 2.6rem;
   }
   .avatar {
     width: 140px;
     height: 140px;
   }
-  .page-header h1 {
-    font-size: 2.6rem;
+  .actions {
+    flex-direction: column;
+  }
+
+  /* AQUI ESTÁ A MÁGICA: centraliza só os inputs e labels */
+  .profile-form {
+    padding: 0 1.5rem 3rem;
+  }
+  .form-group {
+    margin: 0 auto 1.8rem;
+    max-width: 340px; /* largura confortável */
+    width: 100%;
+  }
+  .form-group input {
+    margin: 0 auto;
+    display: block;
   }
 }
 </style>

@@ -81,11 +81,6 @@ const navItems = computed(() => {
       },
       { to: '/pacientes', icon: 'fas fa-users', label: 'Pacientes' },
       { to: '/agenda', icon: 'fas fa-calendar-check', label: 'Agenda' },
-      {
-        to: '/atendimentos',
-        icon: 'fas fa-clipboard-list',
-        label: 'Atendimentos'
-      },
       { to: '/mensagemmedico', icon: 'fas fa-envelope', label: 'Mensagens' },
       { to: '/configuracaomedico', icon: 'fas fa-cog', label: 'Configurações' }
     ]

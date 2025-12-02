@@ -20,14 +20,31 @@
 
     <!-- Conteúdo -->
     <div v-else class="content">
-      <!-- Cards de Estatísticas -->
+      <!-- CARDS CLICÁVEIS (agora vão pra tela certa!) -->
       <div class="stats-grid">
-        <div v-for="stat in stats" :key="stat.id" class="stat-card">
+        <!-- MENSAGENS -->
+        <router-link to="/mensagens" class="stat-card clickable">
           <div class="card-header-bar"></div>
-          <div class="icon-circle" v-html="stat.icon"></div>
-          <h2 class="value">{{ stat.value }}</h2>
-          <p class="label">{{ stat.label }}</p>
-        </div>
+          <div class="icon-circle" v-html="iconMessages"></div>
+          <h2 class="value">3</h2>
+          <p class="label">Mensagens</p>
+        </router-link>
+
+        <!-- MEUS MÉDICOS -->
+        <router-link to="/doctors" class="stat-card clickable">
+          <div class="card-header-bar"></div>
+          <div class="icon-circle" v-html="iconDoctors"></div>
+          <h2 class="value">8</h2>
+          <p class="label">Médicos Cadastrados</p>
+        </router-link>
+
+        <!-- MINHAS MEDICAÇÕES -->
+        <router-link to="/tomarremedio" class="stat-card clickable">
+          <div class="card-header-bar"></div>
+          <div class="icon-circle" v-html="iconMeds"></div>
+          <h2 class="value">4</h2>
+          <p class="label">Medicações Ativas</p>
+        </router-link>
       </div>
 
       <!-- Gráfico -->
@@ -55,40 +72,29 @@ import ConsultaChart from '../components/ConsultaChart.vue'
 
 const loading = ref(true)
 const toast = ref({ show: false })
-
-const stats = ref([])
 const chartData = ref([])
 
-// Ícones SVG com gradiente (lindos!)
+// Ícones SVG com gradiente roxo/rosa (seu design lindo!)
 const iconMessages = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#ec4899"/>
-    </linearGradient>
-  </defs>
+  <defs><linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/>
+  </linearGradient></defs>
   <rect x="12" y="16" width="40" height="32" rx="8" stroke="url(#grad1)" stroke-width="4" fill="none"/>
   <path d="M12 16 L32 32 L52 16" stroke="url(#grad1)" stroke-width="4" fill="none"/>
 </svg>`
 
 const iconDoctors = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#ec4899"/>
-    </linearGradient>
-  </defs>
+  <defs><linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/>
+  </linearGradient></defs>
   <circle cx="32" cy="22" r="10" stroke="url(#grad2)" stroke-width="4" fill="none"/>
   <path d="M12 56 Q32 44 52 56" stroke="url(#grad2)" stroke-width="4" fill="none"/>
 </svg>`
 
 const iconMeds = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#ec4899"/>
-    </linearGradient>
-  </defs>
+  <defs><linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/>
+  </linearGradient></defs>
   <rect x="22" y="14" width="20" height="36" rx="6" stroke="url(#grad3)" stroke-width="4" fill="none"/>
   <path d="M32 14v36" stroke="url(#grad3)" stroke-width="4" stroke-linecap="round"/>
   <path d="M22 32h20" stroke="url(#grad3)" stroke-width="4" stroke-linecap="round"/>
@@ -97,12 +103,6 @@ const iconMeds = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
 async function loadData() {
   loading.value = true
   await new Promise((r) => setTimeout(r, 1300))
-
-  stats.value = [
-    { id: 1, label: 'Mensagens', value: 3, icon: iconMessages },
-    { id: 2, label: 'Médicos Cadastrados', value: 8, icon: iconDoctors },
-    { id: 3, label: 'Medicações Ativas', value: 4, icon: iconMeds }
-  ]
 
   chartData.value = [
     { mes: 'Jan', consultas: 2, exames: 1 },
@@ -133,7 +133,6 @@ onMounted(loadData)
   font-family: 'Inter', sans-serif;
 }
 
-/* Cabeçalho */
 .page-header {
   text-align: center;
   margin-bottom: 3rem;
@@ -152,7 +151,6 @@ onMounted(loadData)
   font-weight: 500;
 }
 
-/* Botão Atualizar */
 .refresh-wrapper {
   text-align: center;
   margin-bottom: 3rem;
@@ -174,7 +172,6 @@ onMounted(loadData)
   box-shadow: 0 15px 40px rgba(16, 185, 129, 0.5);
 }
 
-/* Loader */
 .loader-container {
   display: flex;
   justify-content: center;
@@ -194,7 +191,6 @@ onMounted(loadData)
   }
 }
 
-/* Grid de Stats */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -203,7 +199,7 @@ onMounted(loadData)
   margin: 0 auto 4rem;
 }
 
-/* Card de Estatística */
+/* CARDS CLICÁVEIS COM EFEITO INCRÍVEL */
 .stat-card {
   background: white;
   border-radius: 28px;
@@ -212,10 +208,30 @@ onMounted(loadData)
   text-align: center;
   padding: 2.5rem 2rem;
   transition: all 0.4s ease;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
 }
-.stat-card:hover {
-  transform: translateY(-16px);
-  box-shadow: 0 35px 80px rgba(0, 0, 0, 0.2);
+.stat-card.clickable:hover {
+  transform: translateY(-20px) scale(1.04);
+  box-shadow: 0 35px 80px rgba(139, 92, 246, 0.25);
+}
+.stat-card.clickable::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  background: rgba(139, 92, 246, 0.15);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: width 0.6s ease, height 0.6s ease;
+  pointer-events: none;
+}
+.stat-card.clickable:active::after {
+  width: 300px;
+  height: 300px;
 }
 
 .card-header-bar {
@@ -251,7 +267,6 @@ onMounted(loadData)
   letter-spacing: 0.1em;
 }
 
-/* Seção Gráfico */
 .chart-section {
   max-width: 1200px;
   margin: 0 auto;
@@ -270,14 +285,6 @@ onMounted(loadData)
   -webkit-text-fill-color: transparent;
 }
 
-.empty-chart {
-  text-align: center;
-  padding: 4rem 2rem;
-  color: #94a3b8;
-  font-size: 1.2rem;
-}
-
-/* Toast */
 .toast {
   position: fixed;
   bottom: 30px;

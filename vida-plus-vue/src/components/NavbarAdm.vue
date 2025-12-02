@@ -28,14 +28,7 @@
       <transition name="fade">
         <div v-if="dropdownOpen" class="dropdown" @click.stop>
           <router-link
-            to="/perfil"
-            class="dropdown-item"
-            @click="closeDropdown"
-          >
-            <i class="fas fa-user"></i> Meu Perfil
-          </router-link>
-          <router-link
-            to="/configuracoes"
+            to="/adm-config"
             class="dropdown-item"
             @click="closeDropdown"
           >
