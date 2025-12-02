@@ -1,260 +1,508 @@
 <template>
-  <div class="agenda-container">
-    <h1 class="page-title">Agenda do Médico</h1>
+  <div class="agenda-page">
+    <header class="page-header">
+      <h1>Agenda do Médico</h1>
+      <div class="date-display">
+        <i class="fas fa-calendar-alt"></i>
+        <span>{{ formatDate(selectedDate || today) }}</span>
+      </div>
+    </header>
 
     <!-- Filtros -->
-    <div class="filters">
-      <label>
-        Data:
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label><i class="fas fa-calendar-day"></i> Data</label>
         <input type="date" v-model="selectedDate" />
-      </label>
-      <label>
-        Status:
+      </div>
+      <div class="filter-group">
+        <label><i class="fas fa-filter"></i> Status</label>
         <select v-model="selectedStatus">
-          <option value="">Todos</option>
-          <option value="confirmado">Confirmado</option>
-          <option value="pendente">Pendente</option>
-          <option value="cancelado">Cancelado</option>
+          <option value="">Todos os agendamentos</option>
+          <option value="confirmado">Confirmados</option>
+          <option value="pendente">Pendentes</option>
+          <option value="cancelado">Cancelados</option>
         </select>
-      </label>
+      </div>
+      <button @click="clearFilters" class="btn-outline" :disabled="!hasFilters">
+        Limpar filtros
+      </button>
     </div>
 
     <!-- Lista de Agendamentos -->
-    <div class="agenda-list">
+    <div class="appointments-grid">
       <div
-        v-for="(item, index) in filteredAppointments"
-        :key="index"
-        class="agenda-card"
+        v-for="appt in filteredAppointments"
+        :key="appt.id"
+        class="appointment-card"
+        :class="appt.status"
       >
-        <div class="agenda-info">
-          <h2>{{ item.paciente }}</h2>
-          <p><i class="fa fa-clock"></i> {{ item.horario }}</p>
-          <span class="status-badge" :class="item.status">
-            {{ item.status }}
+        <div class="card-header">
+          <div class="patient-info">
+            <div
+              class="avatar"
+              :style="{ backgroundImage: `url(${appt.avatar})` }"
+            ></div>
+            <div>
+              <h3>{{ appt.paciente }}</h3>
+              <p class="time">
+                <strong>{{ appt.horario }}</strong>
+              </p>
+            </div>
+          </div>
+          <span class="status-badge" :class="appt.status">
+            {{ statusLabel(appt.status) }}
           </span>
         </div>
 
-        <div class="agenda-actions">
+        <div class="card-body">
+          <p v-if="appt.motivo" class="motivo">
+            <strong>Motivo:</strong> {{ appt.motivo }}
+          </p>
+          <p v-if="appt.convenio" class="convenio">{{ appt.convenio }}</p>
+        </div>
+
+        <div class="card-actions">
           <button
-            class="btn confirm"
-            @click="updateStatus(index, 'confirmado')"
+            v-if="appt.status === 'pendente'"
+            @click="updateStatus(appt, 'confirmado')"
+            class="btn-confirm"
           >
             Confirmar
           </button>
-          <button class="btn cancel" @click="updateStatus(index, 'cancelado')">
+          <button
+            v-if="appt.status !== 'cancelado'"
+            @click="updateStatus(appt, 'cancelado')"
+            class="btn-cancel"
+          >
             Cancelar
+          </button>
+          <button @click="openPatient(appt)" class="btn-outline">
+            Ver paciente
           </button>
         </div>
       </div>
-    </div>
 
-    <!-- Nenhum agendamento -->
-    <div v-if="filteredAppointments.length === 0" class="no-data">
-      <i class="fa fa-calendar-times"></i>
-      <p>Nenhum agendamento encontrado.</p>
+      <!-- Sem agendamentos -->
+      <div v-if="filteredAppointments.length === 0" class="empty-state">
+        <p>Nenhum agendamento encontrado para os filtros selecionados.</p>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 
-const selectedDate = ref('')
+const today = new Date().toISOString().split('T')[0]
+const selectedDate = ref(today)
 const selectedStatus = ref('')
 
 const appointments = ref([
   {
+    id: 1,
     paciente: 'João Silva',
     horario: '09:00',
     status: 'pendente',
-    data: '2025-08-15'
+    data: '2025-08-15',
+    motivo: 'Retorno - Hipertensão',
+    convenio: 'Unimed',
+    avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
   },
   {
+    id: 2,
     paciente: 'Maria Souza',
     horario: '10:30',
     status: 'confirmado',
-    data: '2025-08-15'
+    data: '2025-08-15',
+    motivo: 'Primeira consulta',
+    convenio: 'Particular',
+    avatar: 'https://randomuser.me/api/portraits/women/44.jpg'
   },
   {
+    id: 3,
     paciente: 'Lucas Santos',
     horario: '14:00',
     status: 'pendente',
-    data: '2025-08-16'
+    data: '2025-08-15',
+    motivo: 'Exames de rotina',
+    convenio: 'Bradesco Saúde',
+    avatar: 'https://randomuser.me/api/portraits/men/68.jpg'
+  },
+  {
+    id: 4,
+    paciente: 'Ana Costa',
+    horario: '15:30',
+    status: 'confirmado',
+    data: '2025-08-15',
+    motivo: 'Acompanhamento diabetes',
+    convenio: 'Amil',
+    avatar: 'https://randomuser.me/api/portraits/women/22.jpg'
+  },
+  {
+    id: 5,
+    paciente: 'Pedro Lima',
+    horario: '16:45',
+    status: 'pendente',
+    data: '2025-08-16',
+    motivo: 'Dor abdominal',
+    convenio: 'Particular',
+    avatar: 'https://randomuser.me/api/portraits/men/45.jpg'
   }
 ])
 
-const filteredAppointments = computed(() =>
-  appointments.value.filter((app) => {
-    const matchDate = selectedDate.value
-      ? app.data === selectedDate.value
-      : true
-    const matchStatus = selectedStatus.value
-      ? app.status === selectedStatus.value
-      : true
+const filteredAppointments = computed(() => {
+  return appointments.value.filter((appt) => {
+    const matchDate = !selectedDate.value || appt.data === selectedDate.value
+    const matchStatus =
+      !selectedStatus.value || appt.status === selectedStatus.value
     return matchDate && matchStatus
   })
+})
+
+const hasFilters = computed(
+  () => selectedDate.value !== today || selectedStatus.value !== ''
 )
 
-function updateStatus(index, status) {
-  appointments.value[index].status = status
+function updateStatus(appt, newStatus) {
+  appt.status = newStatus
 }
+
+function openPatient(appt) {
+  alert(`Abrir prontuário de ${appt.paciente}`)
+}
+
+function clearFilters() {
+  selectedDate.value = today
+  selectedStatus.value = ''
+}
+
+function statusLabel(status) {
+  return (
+    { confirmado: 'Confirmado', pendente: 'Pendente', cancelado: 'Cancelado' }[
+      status
+    ] || status
+  )
+}
+
+function formatDate(date) {
+  return new Date(date).toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+}
+
+onMounted(() => {
+  selectedDate.value = today
+})
 </script>
 
 <style scoped>
-.agenda-container {
-  padding: 20px;
-  background: #f8f9fc;
+.agenda-page {
   min-height: 100vh;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+  padding: 2rem;
+  font-family: 'Inter', sans-serif;
 }
 
-.page-title {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #2d3748;
-  margin-bottom: 20px;
+.page-header {
   text-align: center;
+  margin-bottom: 2.5rem;
 }
 
-.filters {
+.page-header h1 {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #1e293b;
+  margin: 0 0 0.8rem 0;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.date-display {
+  font-size: 1.3rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.date-display i {
+  color: #8b5cf6;
+  margin-right: 8px;
+}
+
+/* Filtros */
+.filters-bar {
   display: flex;
-  gap: 16px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+  flex-wrap: wrap;
+  background: white;
+  padding: 1.2rem 2rem;
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
 }
 
-.filters label {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #4a5568;
-}
-
-.filters input,
-.filters select {
-  margin-left: 6px;
-  padding: 6px 10px;
-  border: 1px solid #cbd5e0;
-  border-radius: 6px;
-  font-size: 0.95rem;
-}
-
-.agenda-list {
+.filter-group {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: #475569;
 }
 
-.agenda-card {
+.filter-group label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.filter-group input,
+.filter-group select {
+  padding: 0.8rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 1rem;
+  background: white;
+  transition: all 0.3s;
+}
+
+.filter-group input:focus,
+.filter-group select:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
+}
+
+.btn-outline {
+  background: transparent;
+  color: #64748b;
+  border: 2px solid #e2e8f0;
+  padding: 0.8rem 1.6rem;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #8b5cf6;
+  color: #8b5cf6;
+}
+
+.btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Cards */
+.appointments-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 1.8rem;
+}
+
+.appointment-card {
+  background: white;
+  border-radius: 24px;
+  padding: 1.8rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.appointment-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+}
+
+.appointment-card:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
+}
+
+.appointment-card.pendente::before {
+  background: #fbbf24;
+}
+.appointment-card.confirmado::before {
+  background: #10b981;
+}
+.appointment-card.cancelado::before {
+  background: #ef4444;
+  opacity: 0.7;
+}
+
+.card-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  background: white;
-  border-radius: 12px;
-  padding: 16px 20px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
-  transition: 0.2s ease-in-out;
+  align-items: flex-start;
+  margin-bottom: 1rem;
 }
 
-.agenda-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
-}
-
-.agenda-info h2 {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: #2d3748;
-}
-
-.agenda-info p {
-  font-size: 0.9rem;
-  color: #4a5568;
-  margin: 2px 0;
+.patient-info {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 1rem;
+  flex: 1;
+}
+
+.avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 4px solid #e0e7ff;
+  flex-shrink: 0;
+}
+
+.patient-info h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.time {
+  margin: 0.4rem 0 0;
+  font-size: 1.1rem;
+  color: #8b5cf6;
+  font-weight: 600;
 }
 
 .status-badge {
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: capitalize;
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  align-self: center;
 }
+
 .status-badge.pendente {
-  background: #fefcbf;
-  color: #b7791f;
+  background: #fffbeb;
+  color: #d97706;
 }
 .status-badge.confirmado {
-  background: #c6f6d5;
-  color: #2f855a;
+  background: #d1fae5;
+  color: #059669;
 }
 .status-badge.cancelado {
-  background: #fed7d7;
-  color: #c53030;
+  background: #fee2e2;
+  color: #dc2626;
 }
 
-/* Botões */
-.agenda-actions {
+.card-body {
+  margin: 1rem 0;
+  padding-left: 76px;
+}
+
+.motivo {
+  margin: 0 0 0.5rem 0;
+  color: #475569;
+  font-size: 0.95rem;
+}
+
+.convenio {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.card-actions {
   display: flex;
-  gap: 8px;
+  gap: 0.8rem;
+  margin-top: 1.2rem;
+  flex-wrap: wrap;
 }
 
-.btn {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  cursor: pointer;
+.btn-confirm,
+.btn-cancel {
+  padding: 0.8rem 1.6rem;
   border: none;
-  transition: 0.2s;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
 }
 
-.btn.confirm {
-  background: #38a169;
+.btn-confirm {
+  background: linear-gradient(135deg, #10b981, #059669);
   color: white;
 }
-.btn.confirm:hover {
-  background: #2f855a;
-}
 
-.btn.cancel {
-  background: #e53e3e;
+.btn-cancel {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
   color: white;
 }
-.btn.cancel:hover {
-  background: #c53030;
+
+.btn-confirm:hover,
+.btn-cancel:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
 }
 
-.no-data {
+.btn-outline {
+  background: transparent;
+  color: #64748b;
+  border: 2px solid #e2e8f0;
+  padding: 0.8rem 1.6rem;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-outline:hover {
+  background: #f1f5f9;
+  border-color: #8b5cf6;
+  color: #8b5cf6;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
   text-align: center;
-  font-size: 1rem;
-  color: #718096;
-  margin-top: 30px;
-}
-.no-data i {
-  font-size: 2rem;
-  color: #a0aec0;
-  margin-bottom: 8px;
+  padding: 4rem 2rem;
+  color: #94a3b8;
+  font-size: 1.3rem;
 }
 
-/* Responsividade */
-@media (max-width: 600px) {
-  .agenda-card {
+/* Responsivo */
+@media (max-width: 768px) {
+  .appointments-grid {
+    grid-template-columns: 1fr;
+  }
+  .filters-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filter-group {
+    justify-content: center;
+  }
+  .card-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 1rem;
   }
-
-  .agenda-actions {
+  .status-badge {
+    align-self: flex-start;
+  }
+  .card-body {
+    padding-left: 0;
+  }
+  .patient-info {
     width: 100%;
-    justify-content: flex-end;
-  }
-
-  .filters {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }
 </style>

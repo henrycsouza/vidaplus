@@ -1,54 +1,51 @@
 <template>
   <div>
-    <!-- Sidebar -->
-    <Sidebar
+    <!-- SIDEBAR -->
+    <component
+      :is="activeSidebar"
+      v-if="showSidebar"
+      :key="userType"
       :isOpen="sidebarOpen"
       @toggle="sidebarOpen = !sidebarOpen"
-      v-if="showSidebar"
     />
 
-    <!-- Botão toggle sidebar no mobile -->
+    <!-- BOTÃO MOBILE -->
     <button
       v-if="showSidebar && isMobile"
       class="toggle-sidebar-btn"
       @click="sidebarOpen = !sidebarOpen"
-      aria-label="Toggle sidebar"
-      :aria-expanded="sidebarOpen.toString()"
     >
       <i class="fa" :class="sidebarOpen ? 'fa-times' : 'fa-bars'"></i>
     </button>
 
-    <!-- Header -->
-    <div v-if="showHeader">
-      <!-- Navbar dinâmica -->
-      <component
-        :is="activeNavbar"
-        :key="userType"
-        :sidebar-open="sidebarOpen"
-        :is-mobile="isMobile"
-        :user-name="userName"
-        :user-avatar="userAvatar"
-        :notifications="notifications"
-        @toggle-sidebar="sidebarOpen = !sidebarOpen"
-        @logout="handleLogout"
-      />
-    </div>
+    <!-- NAVBAR -->
+    <component
+      v-if="showHeader"
+      :is="activeNavbar"
+      :key="userType + '-nav'"
+      :sidebar-open="sidebarOpen"
+      :is-mobile="isMobile"
+      :user-name="userName"
+      :user-avatar="userAvatar"
+      :notifications="notifications"
+      @toggle-sidebar="sidebarOpen = !sidebarOpen"
+      @logout="handleLogout"
+    />
 
-    <!-- Overlay para mobile -->
+    <!-- OVERLAY MOBILE -->
     <div
-      v-if="sidebarOpen && isMobile"
+      v-if="sidebarOpen && isMobile && showSidebar"
       class="overlay"
       @click="sidebarOpen = false"
-      tabindex="-1"
-      aria-hidden="true"
     ></div>
 
-    <!-- Main content -->
+    <!-- MAIN -->
     <main
       class="main-content"
       :class="{
         'no-header': !showHeader,
-        'sidebar-closed': !sidebarOpen && !isMobile
+        'sidebar-closed': !sidebarOpen && !isMobile && showSidebar,
+        'login-screen': route.path === '/login'
       }"
     >
       <RouterView />
@@ -57,66 +54,61 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import {
+  ref,
+  computed,
+  watch,
+  onMounted,
+  onBeforeUnmount,
+  defineAsyncComponent
+} from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Sidebar from './components/Sidebar.vue'
-import MedicoNavbar from './components/MedicoNavbar.vue'
-import ClienteNavbar from './components/ClienteNavbar.vue'
+
+// COMPONENTES
+const SidebarPaciente = defineAsyncComponent(() =>
+  import('./components/SidebarPaciente.vue')
+)
+const SidebarAdm = defineAsyncComponent(() =>
+  import('./components/SidebarAdm.vue')
+)
+const NavbarPaciente = defineAsyncComponent(() =>
+  import('./components/NavbarPaciente.vue')
+)
+const NavbarMedico = defineAsyncComponent(() =>
+  import('./components/MedicoNavbar.vue')
+)
+const NavbarAdm = defineAsyncComponent(() =>
+  import('./components/NavbarAdm.vue')
+)
 
 const route = useRoute()
 const router = useRouter()
 
-// Sidebar e header
+// ESTADO DO LAYOUT
 const showSidebar = ref(true)
 const showHeader = ref(true)
 const sidebarOpen = ref(true)
+const isMobile = ref(window.innerWidth <= 900)
 
-// Estado do usuário (inicializa a partir do localStorage)
-const userType = ref(localStorage.getItem('userType') || 'paciente')
-const userName = ref(localStorage.getItem('userName') || 'Usuário')
-const userAvatar = ref(
-  localStorage.getItem('userAvatar') ||
-    'https://randomuser.me/api/portraits/men/32.jpg'
+// USUÁRIO REATIVO
+const userType = ref('paciente')
+const userName = ref('Usuário')
+const userAvatar = ref('https://randomuser.me/api/portraits/men/32.jpg')
+const notifications = ref(['Consulta marcada para amanhã', 'Exame liberado'])
+
+// COMPONENTES DINÂMICOS
+const activeSidebar = computed(() =>
+  userType.value === 'admin' ? SidebarAdm : SidebarPaciente
 )
 
-// Navbar dinâmica
 const activeNavbar = computed(() => {
-  return userType.value === 'medico' ? MedicoNavbar : ClienteNavbar
+  if (userType.value === 'medico') return NavbarMedico
+  if (userType.value === 'admin') return NavbarAdm
+  return NavbarPaciente
 })
 
-// Notificações (exemplo)
-const notifications = ref([
-  'Consulta marcada para amanhã às 14h',
-  'Seu exame foi liberado',
-  'Atualização do sistema disponível'
-])
-
-// Responsividade
-const windowWidth = ref(window.innerWidth)
-const isMobile = computed(() => windowWidth.value <= 900)
-function updateWindowWidth() {
-  windowWidth.value = window.innerWidth
-}
-
-// Observadores
-watch(isMobile, (mobile) => {
-  sidebarOpen.value = !mobile
-})
-
-watch(
-  () => route.path,
-  (newPath) => {
-    const hideOnRoutes = ['/login']
-    const isHidden = hideOnRoutes.includes(newPath.toLowerCase())
-    showSidebar.value = !isHidden
-    showHeader.value = !isHidden
-    sidebarOpen.value = !isMobile.value
-  },
-  { immediate: true }
-)
-
-// --- Sincronizar dados do usuário quando localStorage muda ---
-function syncUserData() {
+// FUNÇÃO QUE ATUALIZA TUDO EM TEMPO REAL
+const updateUser = () => {
   userType.value = localStorage.getItem('userType') || 'paciente'
   userName.value = localStorage.getItem('userName') || 'Usuário'
   userAvatar.value =
@@ -124,88 +116,92 @@ function syncUserData() {
     'https://randomuser.me/api/portraits/men/32.jpg'
 }
 
-// Função logout centralizada (emitida pelos navbars via @logout)
-function handleLogout() {
-  // limpa localStorage
-  localStorage.removeItem('userType')
-  localStorage.removeItem('userName')
-  localStorage.removeItem('userAvatar')
+// WATCHERS
+watch(
+  () => route.path,
+  (path) => {
+    const isLogin = path === '/login'
+    showSidebar.value = !isLogin
+    showHeader.value = !isLogin
+    if (!isMobile.value) sidebarOpen.value = !isLogin
+  },
+  { immediate: true }
+)
 
-  // reseta estado local
-  userType.value = 'paciente'
-  userName.value = 'Usuário'
-  userAvatar.value = 'https://randomuser.me/api/portraits/men/32.jpg'
+watch(isMobile, (mobile) => {
+  sidebarOpen.value = !mobile
+})
 
-  // informa o app que mudou (garante que todos que escutam atualizem)
-  window.dispatchEvent(new Event('userTypeChanged'))
-
-  router.push('/login')
-}
-
-// Montagem / desmontagem
+// EVENTOS GLOBAIS — ESSAS LINHAS FAZEM FUNCIONAR SEM F5
 onMounted(() => {
-  // responsividade
-  window.addEventListener('resize', updateWindowWidth)
-  // escuta mudanças de userType (disparadas no login/logout)
-  window.addEventListener('userTypeChanged', syncUserData)
+  updateUser()
+  window.addEventListener(
+    'resize',
+    () => (isMobile.value = window.innerWidth <= 900)
+  )
+  window.addEventListener('storage', updateUser)
+  window.addEventListener('userTypeChanged', updateUser)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateWindowWidth)
-  window.removeEventListener('userTypeChanged', syncUserData)
+  window.removeEventListener('storage', updateUser)
+  window.removeEventListener('userTypeChanged', updateUser)
 })
+
+// LOGOUT
+const handleLogout = () => {
+  localStorage.clear()
+  updateUser()
+  window.dispatchEvent(new Event('userTypeChanged'))
+  router.replace('/login')
+}
 </script>
 
 <style scoped>
-/* Overlay quando menu aberto no mobile */
 .overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
   z-index: 50;
 }
-
-/* Botão toggle sidebar no mobile */
 .toggle-sidebar-btn {
   position: fixed;
   top: 15px;
   left: 15px;
   z-index: 60;
-  background: transparent;
+  background: white;
   border: none;
-  color: #1976d2;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
   font-size: 1.8rem;
+  color: #087c55;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   cursor: pointer;
-  user-select: none;
 }
-
-/* Main content */
 .main-content {
   margin-top: 60px;
-  margin-left: 220px;
+  margin-left: 260px;
   padding: 24px;
   min-height: calc(100vh - 60px);
   background: #f7f8fa;
-  transition: margin-left 0.3s ease;
+  transition: margin-left 0.3s;
 }
-
 .main-content.no-header {
   margin-top: 0;
 }
-
 .main-content.sidebar-closed {
-  margin-left: 60px;
+  margin-left: 70px;
 }
-
-/* Mobile */
+.main-content.login-screen {
+  margin: 0 !important;
+  padding: 20px;
+  background: transparent;
+}
 @media (max-width: 900px) {
-  .main-content,
-  .main-content.sidebar-closed {
+  .main-content {
     margin-left: 0 !important;
-    padding: 16px !important;
+    padding: 16px;
   }
 }
 </style>

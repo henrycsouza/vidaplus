@@ -9,9 +9,9 @@ const routes = [
   },
   {
     path: '/login',
-    name: 'login',
-    component: Login,
-    meta: { title: 'Login' }
+    name: 'Login',
+    component: () => import('../views/Login.vue'),
+    meta: { hideLayout: true }
   },
   {
     path: '/dashboard',
@@ -112,6 +112,36 @@ const routes = [
     name: 'perfilmedico',
     component: () => import('../views/Profilemedico.vue'),
     meta: { title: 'Meu perfil' }
+  },
+  {
+    path: '/admdashboard',
+    component: () => import('../views/AdmDashboard.vue'),
+    meta: { title: 'adm-inicial' }
+  },
+  {
+    path: '/adm-medicos',
+    component: () => import('../views/AdmMedico.vue'),
+    meta: { title: 'adm-medicos' }
+  },
+  {
+    path: '/adm-pacientes',
+    component: () => import('../views/AdmPacientes.vue'),
+    meta: { title: 'adm-pacientes' }
+  },
+  {
+    path: '/adm-horarios',
+    component: () => import('../views/AdmHorarios.vue'),
+    meta: { title: 'adm-horario' }
+  },
+  {
+    path: '/adm-agendamentos',
+    component: () => import('../views/AdmAgendamento.vue'),
+    meta: { title: 'adm-agendamento' }
+  },
+  {
+    path: '/adm-config',
+    component: () => import('../views/AdmConfiguracao.vue'),
+    meta: { title: 'adm-configuração' }
   }
 ]
 

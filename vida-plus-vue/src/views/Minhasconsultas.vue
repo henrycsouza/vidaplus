@@ -1,272 +1,489 @@
 <template>
-  <main class="consultas-container">
-    <h1 class="page-title">Minhas Consultas</h1>
+  <div class="consultas-page">
+    <header class="page-header">
+      <h1>Minhas Consultas</h1>
+      <p class="subtitle">
+        Acompanhe suas consultas agendadas e histórico completo
+      </p>
+    </header>
 
-    <!-- Consultas Futuras -->
-    <section class="consultas-bloco" v-if="consultasFuturas.length">
-      <h2 class="bloco-title">Próximas Consultas</h2>
-      <div class="consultas-lista">
+    <!-- Próximas Consultas -->
+    <section v-if="consultasFuturas.length" class="section futuras">
+      <h2>Próximas Consultas</h2>
+      <div class="consultas-grid">
         <div
-          v-for="(consulta, index) in consultasFuturas"
-          :key="'futura-' + index"
+          v-for="c in consultasFuturas"
+          :key="c.id"
           class="consulta-card"
+          :class="{ pendente: c.status === 'Pendente' }"
         >
-          <div class="consulta-header">
-            <h3>{{ consulta.medico }}</h3>
-            <span :class="['status', consulta.status.toLowerCase()]">
-              {{ consulta.status }}
-            </span>
-          </div>
-          <p><strong>Especialidade:</strong> {{ consulta.especialidade }}</p>
-          <p><strong>Data:</strong> {{ consulta.data }}</p>
-          <p><strong>Horário:</strong> {{ consulta.horario }}</p>
-          <p><strong>Local:</strong> {{ consulta.local }}</p>
+          <div class="card-header-bar futura"></div>
 
-          <div class="consulta-actions">
-            <button
-              v-if="consulta.status === 'Pendente'"
-              class="btn confirmar"
-              @click="confirmarConsulta(consulta)"
-            >
-              Confirmar
-            </button>
-            <button
-              v-if="consulta.status !== 'Cancelada'"
-              class="btn cancelar"
-              @click="cancelarConsulta(consulta)"
-            >
-              Cancelar
-            </button>
+          <div class="card-content">
+            <div class="medico-info">
+              <div class="avatar">{{ c.medico[4] }}</div>
+              <div>
+                <h3>{{ c.medico }}</h3>
+                <p class="especialidade">{{ c.especialidade }}</p>
+              </div>
+            </div>
+
+            <div class="detalhes">
+              <p><strong>Data:</strong> {{ formatDate(c.data) }}</p>
+              <p><strong>Horário:</strong> {{ c.horario }}</p>
+              <p><strong>Local:</strong> {{ c.local }}</p>
+            </div>
+
+            <div class="status-badge" :class="c.status.toLowerCase()">
+              {{ c.status }}
+            </div>
+
+            <div class="actions" v-if="c.status !== 'Cancelada'">
+              <button
+                v-if="c.status === 'Pendente'"
+                @click="confirmarConsulta(c)"
+                class="btn confirmar"
+              >
+                Confirmar Consulta
+              </button>
+              <button @click="cancelarConsulta(c)" class="btn cancelar">
+                Cancelar
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Histórico -->
-    <section class="consultas-bloco" v-if="consultasAntigas.length">
-      <h2 class="bloco-title">Histórico de Consultas</h2>
-      <div class="consultas-lista">
+    <!-- Histórico de Consultas -->
+    <section v-if="consultasAntigas.length" class="section historico">
+      <h2>Histórico de Consultas</h2>
+      <div class="consultas-grid">
         <div
-          v-for="(consulta, index) in consultasAntigas"
-          :key="'antiga-' + index"
+          v-for="c in consultasAntigas"
+          :key="c.id"
           class="consulta-card historico"
         >
-          <div class="consulta-header">
-            <h3>{{ consulta.medico }}</h3>
-            <span :class="['status', consulta.status.toLowerCase()]">
-              {{ consulta.status }}
-            </span>
+          <div class="card-header-bar historico"></div>
+
+          <div class="card-content">
+            <div class="medico-info">
+              <div class="avatar historico">{{ c.medico[4] }}</div>
+              <div>
+                <h3>{{ c.medico }}</h3>
+                <p class="especialidade">{{ c.especialidade }}</p>
+              </div>
+            </div>
+
+            <div class="detalhes">
+              <p><strong>Data:</strong> {{ formatDate(c.data) }}</p>
+              <p><strong>Horário:</strong> {{ c.horario }}</p>
+              <p><strong>Local:</strong> {{ c.local }}</p>
+            </div>
+
+            <div class="status-badge" :class="c.status.toLowerCase()">
+              {{ c.status }}
+            </div>
           </div>
-          <p><strong>Especialidade:</strong> {{ consulta.especialidade }}</p>
-          <p><strong>Data:</strong> {{ consulta.data }}</p>
-          <p><strong>Horário:</strong> {{ consulta.horario }}</p>
-          <p><strong>Local:</strong> {{ consulta.local }}</p>
         </div>
       </div>
     </section>
-  </main>
+
+    <!-- Estado vazio (nenhuma consulta) -->
+    <div
+      v-if="!consultasFuturas.length && !consultasAntigas.length"
+      class="empty-state"
+    >
+      <div class="empty-icon">Calendar Check</div>
+      <h3>Nenhuma consulta encontrada</h3>
+      <p>Você ainda não tem consultas agendadas.</p>
+    </div>
+
+    <!-- Toast -->
+    <transition name="toast">
+      <div v-if="toast.show" class="toast" :class="toast.type">
+        {{ toast.message }}
+      </div>
+    </transition>
+  </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 
+const toast = ref({ show: false, message: '', type: 'success' })
+
 const consultas = ref([
   {
+    id: 1,
     medico: 'Dr. João Silva',
     especialidade: 'Cardiologia',
-    data: '22/08/2025',
+    data: '2025-08-22',
     horario: '14:00',
-    local: 'Hospital Central - SP',
-    status: 'Confirmada',
-    futura: true
+    local: 'Hospital Central - São Paulo',
+    status: 'Confirmada'
   },
   {
+    id: 2,
     medico: 'Dra. Maria Oliveira',
     especialidade: 'Dermatologia',
-    data: '25/08/2025',
+    data: '2025-08-25',
     horario: '09:30',
     local: 'Clínica SaúdeMais',
-    status: 'Pendente',
-    futura: true
+    status: 'Pendente'
   },
   {
+    id: 3,
     medico: 'Dr. Pedro Santos',
     especialidade: 'Ortopedia',
-    data: '10/06/2025',
+    data: '2025-06-10',
     horario: '11:00',
     local: 'Hospital Ortopédico',
-    status: 'Realizada',
-    futura: false
+    status: 'Realizada'
   },
   {
+    id: 4,
     medico: 'Dr. Ricardo Alves',
     especialidade: 'Neurologia',
-    data: '15/05/2025',
+    data: '2025-05-15',
     horario: '16:00',
     local: 'Clínica NeuroVida',
-    status: 'Cancelada',
-    futura: false
+    status: 'Cancelada'
   }
 ])
 
-// Filtra consultas
 const consultasFuturas = computed(() =>
-  consultas.value.filter((c) => c.futura === true)
+  consultas.value.filter(
+    (c) => new Date(c.data) >= new Date().setHours(0, 0, 0, 0)
+  )
 )
 
 const consultasAntigas = computed(() =>
-  consultas.value.filter((c) => c.futura === false)
+  consultas.value.filter(
+    (c) => new Date(c.data) < new Date().setHours(0, 0, 0, 0)
+  )
 )
 
-// Funções de ação
 function confirmarConsulta(consulta) {
   consulta.status = 'Confirmada'
+  showToast('Consulta confirmada com sucesso!', 'success')
 }
 
 function cancelarConsulta(consulta) {
   consulta.status = 'Cancelada'
+  showToast('Consulta cancelada.', 'error')
+}
+
+function showToast(message, type = 'success') {
+  toast.value = { show: true, message, type }
+
+  setTimeout(() => (toast.value.show = false), 3000)
+}
+
+function formatDate(dateStr) {
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  })
 }
 </script>
 
 <style scoped>
-/* ===== Container ===== */
-.consultas-container {
-  padding: 40px 24px;
-  background: #f9fafb;
+.consultas-page {
   min-height: 100vh;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+  padding: 2rem;
+  font-family: 'Inter', sans-serif;
 }
 
-.page-title {
-  font-size: 26px;
-  font-weight: bold;
-  color: #111827;
-  margin-bottom: 28px;
+.page-header {
+  text-align: center;
+  margin-bottom: 3.5rem;
 }
 
-/* ===== Blocos ===== */
-.consultas-bloco {
-  margin-bottom: 40px;
+.page-header h1 {
+  font-size: 2.8rem;
+  font-weight: 900;
+  margin: 0 0 0.5rem;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-.bloco-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 16px;
+.subtitle {
+  color: #64748b;
+  font-size: 1.2rem;
+  font-weight: 500;
 }
 
-/* ===== Lista ===== */
-.consultas-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+/* Seções */
+.section {
+  max-width: 1100px;
+  margin: 0 auto 4rem;
 }
 
-/* ===== Card ===== */
+.section h2 {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-bottom: 2rem;
+  text-align: center;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.section.historico h2 {
+  background: linear-gradient(135deg, #6b7280, #374151);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Grid */
+.consultas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 2rem;
+}
+
+/* Card */
 .consulta-card {
-  background: #ffffff;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  transition: transform 0.2s ease;
+  background: white;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.1);
+  transition: all 0.4s ease;
 }
 
 .consulta-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-12px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.18);
 }
 
-/* Histórico */
+.card-header-bar {
+  height: 8px;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+}
+
+.card-header-bar.historico {
+  background: linear-gradient(90deg, #94a3b8, #64748b);
+}
+
 .consulta-card.historico {
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
-/* ===== Header ===== */
-.consulta-header {
+.card-content {
+  padding: 2rem;
+}
+
+/* Médico */
+.medico-info {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  gap: 1.2rem;
+  margin-bottom: 1.5rem;
 }
 
-.consulta-header h3 {
-  font-size: 18px;
+.avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.avatar.historico {
+  background: linear-gradient(135deg, #94a3b8, #64748b);
+}
+
+.medico-info h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.especialidade {
+  color: #8b5cf6;
   font-weight: 600;
-  color: #111827;
+  margin: 0.3rem 0 0;
+  font-size: 1rem;
 }
 
-/* ===== Status ===== */
-.status {
-  padding: 5px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  text-transform: capitalize;
+/* Detalhes */
+.detalhes p {
+  margin: 0.8rem 0;
+  color: #475569;
+  font-size: 1.02rem;
 }
 
-.status.confirmada {
-  background: #dcfce7;
-  color: #15803d;
+.detalhes strong {
+  color: #1e293b;
+  font-weight: 600;
 }
 
-.status.pendente {
-  background: #fef9c3;
-  color: #a16207;
+/* Status */
+.status-badge {
+  display: inline-block;
+  padding: 0.7rem 1.4rem;
+  border-radius: 30px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin: 1rem 0;
 }
 
-.status.cancelada {
-  background: #fee2e2;
-  color: #b91c1c;
+.status-badge.confirmada {
+  background: #ecfdf5;
+  color: #059669;
+  border: 2px solid #10b981;
 }
 
-.status.realizada {
+.status-badge.pendente {
+  background: #fffbeb;
+  color: #f59e0b;
+  border: 2px solid #f59e0b;
+  animation: pulse 2s infinite;
+}
+
+.status-badge.realizada {
   background: #dbeafe;
   color: #1e40af;
+  border: 2px solid #3b82f6;
 }
 
-/* ===== Texto ===== */
-.consulta-card p {
-  font-size: 14px;
-  color: #374151;
-  margin: 4px 0;
+.status-badge.cancelada {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 2px solid #ef4444;
 }
 
-.consulta-card strong {
-  color: #111827;
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
 }
 
-/* ===== Ações ===== */
-.consulta-actions {
+/* Ações */
+.actions {
   display: flex;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
 }
 
 .btn {
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
+  padding: 1rem 1.8rem;
   border: none;
-  transition: all 0.2s ease;
+  border-radius: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  flex: 1;
+  min-width: 140px;
 }
 
 .btn.confirmar {
-  background: #16a34a;
+  background: linear-gradient(135deg, #10b981, #059669);
   color: white;
 }
 
 .btn.confirmar:hover {
-  background: #15803d;
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.4);
 }
 
 .btn.cancelar {
-  background: #ef4444;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
   color: white;
 }
 
 .btn.cancelar:hover {
-  background: #dc2626;
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(239, 68, 68, 0.4);
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 6rem 2rem;
+  color: #94a3b8;
+}
+
+.empty-icon {
+  font-size: 5rem;
+  margin-bottom: 1.5rem;
+  opacity: 0.6;
+}
+
+.empty-state h3 {
+  font-size: 1.8rem;
+  color: #475569;
+  margin: 0 0 1rem;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1rem 2rem;
+  border-radius: 16px;
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+  z-index: 10000;
+  animation: slideUp 0.6s ease;
+}
+
+.toast.success {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.toast.error {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+}
+
+@keyframes slideUp {
+  from {
+    transform: translate(-50%, 100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+  .consultas-grid {
+    grid-template-columns: 1fr;
+  }
+  .medico-info {
+    flex-direction: column;
+    text-align: center;
+  }
+  .actions {
+    justify-content: center;
+  }
+  .page-header h1 {
+    font-size: 2.3rem;
+  }
 }
 </style>

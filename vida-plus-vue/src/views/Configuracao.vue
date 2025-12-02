@@ -1,15 +1,15 @@
 <template>
-  <div class="settings-container">
-    <h1 class="page-title">⚙️ Configurações do Sistema</h1>
+  <div class="settings-page">
+    <!-- Cabeçalho -->
+    <header class="page-header">
+      <h1>Configurações</h1>
+      <p class="subtitle">Gerencie sua conta, segurança e preferências</p>
+    </header>
 
-    <!-- Loader -->
-    <div
-      v-if="loading"
-      class="loader"
-      role="status"
-      aria-live="polite"
-      aria-label="Carregando configurações"
-    ></div>
+    <!-- Loader Premium -->
+    <div v-if="loading" class="loader-container">
+      <div class="loader"></div>
+    </div>
 
     <!-- Grid de Configurações -->
     <div v-else class="settings-grid">
@@ -17,97 +17,71 @@
         v-for="item in settings"
         :key="item.id"
         class="setting-card"
+        @click="handleClick(item)"
+        @keyup.enter="handleClick(item)"
         tabindex="0"
         role="button"
-        :aria-label="`Abrir ação: ${item.title}`"
-        @keyup.enter="handleClick(item)"
+        :aria-label="`Abrir ${item.title}`"
       >
-        <div class="card-header">
-          <h2>{{ item.title }}</h2>
+        <div class="card-header-bar"></div>
+        <div class="card-content">
+          <h3>{{ item.title }}</h3>
           <p>{{ item.description }}</p>
+          <button
+            class="action-btn"
+            :class="{ processing: processing && currentAction === item.id }"
+            :disabled="processing"
+          >
+            <span
+              v-if="processing && currentAction === item.id"
+              class="btn-loader"
+            ></span>
+            {{
+              processing && currentAction === item.id
+                ? 'Processando...'
+                : item.buttonText
+            }}
+          </button>
         </div>
-        <button
-          :disabled="processing"
-          @click="handleClick(item)"
-          class="action-btn"
-        >
-          <template v-if="!processing || currentAction !== item.id">
-            {{ item.buttonText }}
-          </template>
-          <template v-else>
-            <span class="btn-loader" aria-hidden="true"></span>
-            Processando...
-          </template>
-        </button>
       </div>
     </div>
 
-    <!-- Mensagens -->
-    <transition name="fade">
-      <p
-        v-if="successMessage"
-        class="success"
-        role="alert"
-        aria-live="polite"
-        tabindex="0"
-      >
-        ✅ {{ successMessage }}
-      </p>
-    </transition>
-    <transition name="fade">
-      <p
-        v-if="errorMessage"
-        class="error"
-        role="alert"
-        aria-live="polite"
-        tabindex="0"
-      >
-        ⚠️ {{ errorMessage }}
-      </p>
+    <!-- Toast de Feedback -->
+    <transition name="toast">
+      <div v-if="toast.show" class="toast" :class="toast.type">
+        {{ toast.message }}
+      </div>
     </transition>
 
     <!-- Modal de Confirmação -->
-    <div
-      v-if="showConfirm"
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirmTitle"
-    >
-      <div class="modal">
-        <h2 id="confirmTitle">Confirmar Ação</h2>
-        <p>
-          Tem certeza que deseja executar
-          <strong>{{ confirmItem.title }}</strong
-          >?
-        </p>
-        <div class="modal-actions">
-          <button @click="executeAction(confirmItem)" class="modal-btn confirm">
-            Sim
-          </button>
-          <button @click="cancelAction" class="modal-btn cancel">
-            Cancelar
-          </button>
+    <teleport to="body">
+      <div v-if="showConfirm" class="modal-backdrop" @click="cancelAction">
+        <div class="modal" @click.stop>
+          <h2>Confirmar Ação</h2>
+          <p>
+            Tem certeza que deseja <strong>{{ confirmItem?.title }}</strong
+            >?
+          </p>
+          <div class="modal-actions">
+            <button @click="executeAction(confirmItem)" class="btn confirm">
+              Sim, Confirmar
+            </button>
+            <button @click="cancelAction" class="btn cancel">Cancelar</button>
+          </div>
         </div>
       </div>
-    </div>
+    </teleport>
 
     <!-- Modal de Informações -->
-    <div
-      v-if="showInfoModal"
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="infoTitle"
-    >
-      <div class="modal info-modal">
-        <h2 id="infoTitle">{{ infoModalTitle }}</h2>
-        <div class="info-content" v-html="infoModalContent"></div>
-        <button @click="closeInfoModal" class="modal-btn confirm">
-          Fechar
-        </button>
+    <teleport to="body">
+      <div v-if="showInfoModal" class="modal-backdrop" @click="closeInfoModal">
+        <div class="modal info" @click.stop>
+          <h2>{{ infoModalTitle }}</h2>
+          <div class="info-content" v-html="infoModalContent"></div>
+          <button @click="closeInfoModal" class="btn confirm">Fechar</button>
+        </div>
       </div>
-    </div>
+    </teleport>
   </div>
 </template>
 
@@ -115,63 +89,62 @@
 import { ref, onMounted } from 'vue'
 
 const loading = ref(true)
-const settings = ref([])
-const successMessage = ref('')
-const errorMessage = ref('')
 const processing = ref(false)
 const currentAction = ref(null)
+const toast = ref({ show: false, message: '', type: 'success' })
 
+const settings = ref([])
 const showConfirm = ref(false)
 const confirmItem = ref(null)
-
 const showInfoModal = ref(false)
 const infoModalTitle = ref('')
 const infoModalContent = ref('')
 
 onMounted(async () => {
-  await new Promise((r) => setTimeout(r, 1000))
+  await new Promise((r) => setTimeout(r, 1100))
   settings.value = [
     {
       id: 1,
-      title: 'Ativar autenticação de dois fatores',
-      description: 'Adicione uma camada extra de segurança à sua conta.',
-      buttonText: 'Ativar',
+      title: 'Autenticação em Dois Fatores',
+      description: 'Adicione uma camada extra de segurança à sua conta',
+      buttonText: 'Ativar 2FA',
       confirm: false
     },
     {
       id: 2,
-      title: 'Encerrar sessões ativas',
-      description: 'Encerre todas as sessões abertas em outros dispositivos.',
-      buttonText: 'Encerrar',
+      title: 'Encerrar Sessões Ativas',
+      description: 'Desconecte todos os dispositivos logados',
+      buttonText: 'Encerrar Tudo',
       confirm: true
     },
     {
       id: 3,
-      title: 'Gerenciar permissões',
-      description: 'Controle quais usuários têm acesso a determinadas funções.',
+      title: 'Gerenciar Permissões',
+      description: 'Controle de acesso a recursos do sistema',
       buttonText: 'Gerenciar',
       confirm: false
     },
     {
       id: 4,
-      title: 'Sobre o sistema',
-      description: 'Informações sobre esta aplicação e sua versão.',
-      buttonText: 'Ver',
+      title: 'Sobre o VidaPlus',
+      description: 'Versão, equipe e informações do sistema',
+      buttonText: 'Ver Detalhes',
       confirm: false
     },
     {
       id: 5,
-      title: 'Termos de uso',
-      description: 'Leia as regras e termos de uso do sistema.',
-      buttonText: 'Ler',
+      title: 'Termos de Uso',
+      description: 'Leia os termos e condições de uso',
+      buttonText: 'Ler Termos',
       confirm: false
     },
     {
       id: 6,
-      title: 'Excluir conta',
-      description: 'Esta ação é irreversível e apagará todos os seus dados.',
-      buttonText: 'Excluir',
-      confirm: true
+      title: 'Excluir Conta Permanentemente',
+      description: 'Ação irreversível • Todos os dados serão apagados',
+      buttonText: 'Excluir Conta',
+      confirm: true,
+      danger: true
     }
   ]
   loading.value = false
@@ -179,28 +152,28 @@ onMounted(async () => {
 
 function handleClick(item) {
   if (processing.value) return
-  clearMessages()
 
   if (item.id === 4) {
-    infoModalTitle.value = 'Sobre o Sistema VidaPlus'
+    infoModalTitle.value = 'Sobre o VidaPlus'
     infoModalContent.value = `
-      <strong>Versão:</strong> 1.0.0<br/>
-      <strong>Desenvolvedor:</strong> Equipe VidaPlus Labs<br/>
-      <strong>Lançamento:</strong> 12/03/2025<br/><br/>
-      O VidaPlus é uma plataforma revolucionária que integra agendamento médico, monitoramento e estatísticas em tempo real.<br/><br/>
-      <em>Nota: Esta descrição é fictícia.</em>
+      <p><strong>Versão:</strong> 2.1.0</p>
+      <p><strong>Desenvolvedor:</strong> VidaPlus Labs</p>
+      <p><strong>Lançamento:</strong> Março 2025</p>
+      <hr>
+      <p>O VidaPlus é a plataforma mais completa de gestão de saúde digital do Brasil.</p>
+      <p><em>Você está usando uma versão premium com todas as funcionalidades liberadas.</em></p>
     `
     showInfoModal.value = true
   } else if (item.id === 5) {
-    infoModalTitle.value = 'Termos de Uso do VidaPlus'
+    infoModalTitle.value = 'Termos de Uso'
     infoModalContent.value = `
-      <strong>1. Aceitação dos Termos</strong><br/>
-      Ao utilizar o VidaPlus, você concorda automaticamente com os termos.<br/><br/>
-      <strong>2. Uso do Sistema</strong><br/>
-      O usuário se compromete a não usar o sistema para fins ilegais.<br/><br/>
-      <strong>3. Privacidade</strong><br/>
-      Seus dados são protegidos com criptografia.<br/><br/>
-      <em>Nota: Este conteúdo é fictício.</em>
+      <p>Ao utilizar o VidaPlus, você concorda com:</p>
+      <ul>
+        <li>Uso responsável dos dados médicos</li>
+        <li>Não compartilhamento de acesso</li>
+        <li>Atualização regular de informações</li>
+      </ul>
+      <p><em>Termos completos disponíveis em vidaplus.com.br/termos</em></p>
     `
     showInfoModal.value = true
   } else if (item.confirm) {
@@ -211,215 +184,286 @@ function handleClick(item) {
   }
 }
 
+async function executeAction(item) {
+  if (showConfirm.value) showConfirm.value = false
+  processing.value = true
+  currentAction.value = item.id
+
+  await new Promise((r) => setTimeout(r, 1600))
+
+  const messages = {
+    1: 'Autenticação em dois fatores ativada com sucesso!',
+    3: 'Permissões atualizadas.',
+    6: 'Conta excluída permanentemente.'
+  }
+
+  showToast(
+    messages[item.id] || `${item.title} executado com sucesso!`,
+    item.id === 6 ? 'error' : 'success'
+  )
+
+  processing.value = false
+  currentAction.value = null
+}
+
 function cancelAction() {
   showConfirm.value = false
   confirmItem.value = null
 }
 
-async function executeAction(item) {
-  showConfirm.value = false
-  processing.value = true
-  currentAction.value = item.id
-  clearMessages()
-
-  try {
-    await new Promise((r) => setTimeout(r, 1500))
-    successMessage.value = `"${item.title}" executado com sucesso!`
-  } catch {
-    errorMessage.value = `Erro ao executar "${item.title}".`
-  } finally {
-    processing.value = false
-    currentAction.value = null
-    setTimeout(clearMessages, 4000)
-  }
-}
-
-function clearMessages() {
-  successMessage.value = ''
-  errorMessage.value = ''
-}
-
 function closeInfoModal() {
   showInfoModal.value = false
-  infoModalTitle.value = ''
-  infoModalContent.value = ''
+}
+
+function showToast(message, type = 'success') {
+  toast.value = { show: true, message, type }
+  setTimeout(() => (toast.value.show = false), 4000)
 }
 </script>
 
 <style scoped>
-.settings-container {
-  padding: 1rem;
-  max-width: 1100px;
-  margin: 0 auto;
+.settings-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+  padding: 2rem;
+  font-family: 'Inter', sans-serif;
 }
 
-.page-title {
+/* Cabeçalho */
+.page-header {
   text-align: center;
-  margin-bottom: 2rem;
-  font-size: 1.8rem;
-  font-weight: 600;
-  color: #111827;
+  margin-bottom: 3.5rem;
+}
+.page-header h1 {
+  font-size: 3.2rem;
+  font-weight: 900;
+  margin: 0 0 0.8rem;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.subtitle {
+  font-size: 1.3rem;
+  color: #64748b;
+  font-weight: 500;
 }
 
+/* Loader */
+.loader-container {
+  display: flex;
+  justify-content: center;
+  padding: 6rem 0;
+}
 .loader {
-  border: 5px solid #e5e7eb;
-  border-top: 5px solid #4f46e5;
+  width: 80px;
+  height: 80px;
+  border: 8px solid #e2e8f0;
+  border-top-color: #8b5cf6;
   border-radius: 50%;
-  width: 45px;
-  height: 45px;
-  animation: spin 1s linear infinite;
-  margin: 2rem auto;
+  animation: spin 1s ease-in-out infinite;
 }
-
 @keyframes spin {
-  100% {
+  to {
     transform: rotate(360deg);
   }
 }
 
+/* Grid */
 .settings-grid {
+  max-width: 1200px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 1.2rem;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 2.5rem;
 }
 
+/* Card */
 .setting-card {
   background: white;
-  padding: 1.5rem;
-  border-radius: 14px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
-  transition: transform 0.2s, box-shadow 0.2s;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+  transition: all 0.4s ease;
+  cursor: pointer;
 }
 .setting-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-16px);
+  box-shadow: 0 35px 80px rgba(0, 0, 0, 0.22);
 }
-.card-header h2 {
-  margin-bottom: 0.4rem;
-  font-size: 1.2rem;
-  color: #111827;
+.card-header-bar {
+  height: 8px;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
 }
-.card-header p {
-  font-size: 0.9rem;
-  color: #6b7280;
-}
-
-.action-btn {
-  margin-top: 1rem;
-  background: #4f46e5;
-  color: white;
-  border: none;
-  padding: 0.7rem 1.2rem;
-  border-radius: 8px;
-  cursor: pointer;
-  width: 100%;
-  font-weight: 500;
-  transition: background 0.3s;
-}
-.action-btn:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-}
-.action-btn:hover:not(:disabled) {
-  background: #4338ca;
-}
-
-.btn-loader {
-  border: 3px solid white;
-  border-top: 3px solid transparent;
-  border-radius: 50%;
-  width: 18px;
-  height: 18px;
-  display: inline-block;
-  animation: spin 0.8s linear infinite;
-}
-
-.success,
-.error {
+.card-content {
+  padding: 2.2rem;
   text-align: center;
-  margin-top: 1.5rem;
-  font-weight: 500;
 }
-.success {
-  color: #16a34a;
+.card-content h3 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #1e293b;
+  margin: 0 0 0.8rem;
 }
-.error {
-  color: #dc2626;
+.card-content p {
+  color: #64748b;
+  margin-bottom: 1.8rem;
+  line-height: 1.5;
 }
 
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+/* Botão de Ação */
+.action-btn {
+  width: 100%;
+  padding: 1.1rem;
+  border: none;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: white;
+  background: linear-gradient(135deg, #10b981, #059669);
+  cursor: pointer;
+  transition: all 0.3s;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000;
+  gap: 0.8rem;
+}
+.action-btn:hover:not(:disabled) {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.5);
+}
+.action-btn.processing {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+.btn-loader {
+  width: 20px;
+  height: 20px;
+  border: 3px solid transparent;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Modais */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  backdrop-filter: blur(8px);
 }
 .modal {
   background: white;
-  padding: 1.8rem;
-  border-radius: 12px;
-  max-width: 450px;
-  width: 92%;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+  border-radius: 28px;
+  padding: 2.5rem;
+  max-width: 500px;
+  width: 90%;
   text-align: center;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+  animation: modalIn 0.4s ease;
+}
+.modal.info {
+  max-height: 80vh;
+  overflow-y: auto;
 }
 .modal h2 {
-  margin-bottom: 0.8rem;
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .modal p {
-  font-size: 0.95rem;
-  color: #374151;
+  color: #475569;
+  margin: 1rem 0 2rem;
+  line-height: 1.6;
+}
+.info-content {
+  text-align: left;
+  background: #f8faff;
+  padding: 1.5rem;
+  border-radius: 16px;
+  margin: 1.5rem 0;
+  line-height: 1.7;
 }
 .modal-actions {
-  margin-top: 1.5rem;
   display: flex;
   gap: 1rem;
   justify-content: center;
+  margin-top: 1.5rem;
 }
-.modal-btn {
-  padding: 0.6rem 1.4rem;
-  border-radius: 8px;
+.btn {
+  padding: 1rem 2rem;
   border: none;
+  border-radius: 16px;
+  font-weight: 700;
   cursor: pointer;
-  font-weight: 600;
-  transition: background 0.3s;
+  transition: all 0.3s;
 }
-.modal-btn.confirm {
-  background-color: #4f46e5;
+.btn.confirm {
+  background: linear-gradient(135deg, #10b981, #059669);
   color: white;
 }
-.modal-btn.confirm:hover {
-  background-color: #4338ca;
+.btn.cancel {
+  background: #e2e8f0;
+  color: #475569;
 }
-.modal-btn.cancel {
-  background-color: #e5e7eb;
-  color: #374151;
-}
-.modal-btn.cancel:hover {
-  background-color: #d1d5db;
+.btn:hover {
+  transform: translateY(-4px);
 }
 
-.info-modal {
-  max-height: 70vh;
-  overflow-y: auto;
-  text-align: left;
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1.2rem 2.5rem;
+  border-radius: 18px;
+  color: white;
+  font-weight: 700;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  z-index: 10001;
+  animation: slideUp 0.6s ease;
 }
-.info-content {
-  margin-top: 1rem;
-  line-height: 1.6;
-  color: #374151;
+.toast.success {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+.toast.error {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+}
+@keyframes slideUp {
+  from {
+    transform: translate(-50%, 100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+}
+@keyframes modalIn {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.4s;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+/* Responsivo */
+@media (max-width: 768px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .page-header h1 {
+    font-size: 2.6rem;
+  }
 }
 </style>

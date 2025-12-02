@@ -1,193 +1,140 @@
 <template>
-  <main class="pacientes-container" @keyup.esc="modalOpen && closeModal()">
-    <h1 class="page-title">Pacientes</h1>
+  <div class="pacientes-page">
+    <header class="page-header">
+      <h1>Pacientes</h1>
 
-    <!-- Filtro -->
-    <div class="filter-bar">
-      <input
-        type="text"
-        placeholder="Buscar paciente..."
-        v-model="searchQuery"
-        @keydown.enter.prevent="buscarPacientes"
-        aria-label="Buscar paciente"
-      />
-      <button @click="buscarPacientes" class="btn-primary" aria-label="Buscar">
-        <i class="fa fa-search" aria-hidden="true"></i>
-        <span class="sr-only">Buscar</span>
-      </button>
-    </div>
+      <!-- Busca totalmente responsiva -->
+      <div class="search-container">
+        <div class="search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input
+            type="text"
+            v-model="searchQuery"
+            placeholder="Buscar paciente por nome ou CPF..."
+            @keydown.enter.prevent
+          />
+        </div>
+      </div>
+    </header>
 
     <!-- Loader -->
-    <div
-      v-if="loading"
-      class="loader"
-      role="status"
-      aria-live="polite"
-      aria-label="Carregando"
-    ></div>
+    <div v-if="loading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Carregando pacientes...</p>
+    </div>
 
-    <!-- Conteúdo (desktop + mobile) -->
-    <div v-else>
-      <!-- Desktop Table -->
-      <div class="desktop-only table-wrapper">
-        <table class="pacientes-table">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Idade</th>
-              <th>Próxima Consulta</th>
-              <th>Status</th>
-              <th class="th-acoes">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="paciente in filteredPacientes" :key="paciente.id">
-              <td>{{ paciente.nome }}</td>
-              <td>{{ paciente.idade }}</td>
-              <td>{{ paciente.proximaConsulta }}</td>
-              <td>
-                <span :class="['status', paciente.status.toLowerCase()]">
-                  {{ paciente.status }}
-                </span>
-              </td>
-              <td class="td-acoes">
-                <button
-                  class="btn-icon"
-                  @click="openModal(paciente)"
-                  :aria-label="`Detalhes de ${paciente.nome}`"
-                >
-                  <i class="fa fa-eye" aria-hidden="true"></i>
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-if="filteredPacientes.length === 0" class="no-results">
-          Nenhum paciente encontrado 😕
-        </p>
+    <!-- Lista de Pacientes -->
+    <div v-else class="pacientes-grid">
+      <div
+        v-for="paciente in filteredPacientes"
+        :key="paciente.id"
+        class="paciente-card"
+        @click="openModal(paciente)"
+      >
+        <div class="card-header">
+          <div
+            class="avatar"
+            :style="{ backgroundImage: `url(${paciente.avatar})` }"
+          ></div>
+          <div class="info">
+            <h3>{{ paciente.nome }}</h3>
+            <p>{{ paciente.idade }} anos • {{ paciente.cpf }}</p>
+          </div>
+          <span :class="['status-badge', paciente.status.toLowerCase()]">
+            {{ paciente.status }}
+          </span>
+        </div>
+
+        <div class="card-body">
+          <p>
+            <strong>Próxima consulta:</strong> {{ paciente.proximaConsulta }}
+          </p>
+        </div>
+
+        <div class="card-footer">
+          <button @click.stop="openModal(paciente)" class="btn-small primary">
+            Ver detalhes
+          </button>
+        </div>
       </div>
 
-      <!-- Mobile Cards -->
-      <div class="mobile-only cards-mobile">
-        <transition-group name="fade" tag="div">
-          <div
-            v-for="paciente in filteredPacientes"
-            :key="paciente.id"
-            class="paciente-card"
-            role="button"
-            tabindex="0"
-            :aria-label="`Abrir detalhes de ${paciente.nome}`"
-            @click="openModal(paciente)"
-            @keyup.enter="openModal(paciente)"
-          >
-            <div class="card-header">
-              <h3>{{ paciente.nome }}</h3>
-              <span :class="['status', paciente.status.toLowerCase()]">{{
-                paciente.status
-              }}</span>
-            </div>
-            <div class="card-body">
-              <p>
-                <i class="fa fa-user" aria-hidden="true"></i>
-                <strong>Idade:</strong> {{ paciente.idade }}
-              </p>
-              <p>
-                <i class="fa fa-calendar" aria-hidden="true"></i>
-                <strong>Próxima Consulta:</strong>
-                {{ paciente.proximaConsulta }}
-              </p>
-            </div>
-            <div class="card-actions">
-              <button class="btn-primary" @click.stop="openModal(paciente)">
-                <i class="fa fa-eye" aria-hidden="true"></i> Detalhes
-              </button>
-            </div>
-          </div>
-        </transition-group>
-
-        <p v-if="filteredPacientes.length === 0" class="no-results">
-          Nenhum paciente encontrado 😕
-        </p>
+      <div v-if="filteredPacientes.length === 0" class="empty-state">
+        Nenhum paciente encontrado
       </div>
     </div>
 
-    <!-- Modal -->
-    <transition name="fade">
-      <div
-        v-if="modalOpen"
-        id="pacientes-modal"
-        class="modal-overlay"
-        @click.self="closeModal"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="`modalTitle-${selectedPaciente?.id || ''}`"
-        tabindex="0"
-      >
-        <div class="modal">
-          <div class="modal-header">
-            <h2
-              class="modal-title"
-              :id="`modalTitle-${selectedPaciente?.id || ''}`"
-            >
-              {{ selectedPaciente.nome }}
-            </h2>
-            <button
-              class="close-btn"
-              @click="closeModal"
-              aria-label="Fechar modal"
-            >
-              &times;
-            </button>
+    <!-- Modal (igual ao anterior) -->
+    <teleport to="body">
+      <div v-if="modalOpen" class="modal-overlay" @click="closeModal">
+        <div class="modal-content" @click.stop tabindex="0" ref="modalRef">
+          <button @click="closeModal" class="modal-close">×</button>
+
+          <div class="modal-header-gradient">
+            <div
+              class="avatar-large"
+              :style="{ backgroundImage: `url(${selectedPaciente.avatar})` }"
+            ></div>
+            <div>
+              <h2>{{ selectedPaciente.nome }}</h2>
+              <p>
+                {{ selectedPaciente.idade }} anos • {{ selectedPaciente.cpf }}
+              </p>
+            </div>
           </div>
 
           <div class="modal-body">
             <div class="info-grid">
-              <div><strong>Idade:</strong> {{ selectedPaciente.idade }}</div>
-              <div><strong>CPF:</strong> {{ selectedPaciente.cpf }}</div>
-              <div>
-                <strong>Próxima Consulta:</strong>
-                {{ selectedPaciente.proximaConsulta }}
-              </div>
               <div>
                 <strong>Status:</strong>
                 <span
-                  :class="['status', selectedPaciente.status?.toLowerCase()]"
+                  :class="[
+                    'status-inline',
+                    selectedPaciente.status.toLowerCase()
+                  ]"
                   >{{ selectedPaciente.status }}</span
                 >
+              </div>
+              <div>
+                <strong>Próxima consulta:</strong>
+                {{ selectedPaciente.proximaConsulta }}
               </div>
             </div>
 
             <h3>Histórico de Consultas</h3>
             <ul class="history-list">
-              <li v-for="(c, index) in selectedPaciente.history" :key="index">
-                {{ c }}
+              <li v-for="(item, i) in selectedPaciente.history" :key="i">
+                {{ item }}
+              </li>
+              <li v-if="!selectedPaciente.history?.length" class="text-muted">
+                Nenhuma consulta registrada
               </li>
             </ul>
-          </div>
 
-          <div class="modal-footer">
-            <button class="btn" @click="closeModal">Fechar</button>
-            <button
-              class="btn btn-primary"
-              @click="enviarMensagem(selectedPaciente)"
-            >
-              <i class="fa fa-paper-plane" aria-hidden="true"></i> Enviar
-              Mensagem
-            </button>
+            <div class="modal-actions">
+              <button class="btn-outline" @click="closeModal">Fechar</button>
+              <button
+                class="btn-primary-gradient"
+                @click="enviarMensagem(selectedPaciente)"
+              >
+                Enviar Mensagem
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </transition>
-  </main>
+    </teleport>
+  </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 
 const loading = ref(true)
 const searchQuery = ref('')
 const modalOpen = ref(false)
 const selectedPaciente = ref({})
+const modalRef = ref(null)
+
 const pacientes = ref([])
 
 onMounted(() => {
@@ -200,7 +147,11 @@ onMounted(() => {
         cpf: '123.456.789-00',
         proximaConsulta: '20/08/2025',
         status: 'Ativo',
-        history: ['Consulta 01 - 10/07/2025', 'Consulta 02 - 15/07/2025']
+        avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
+        history: [
+          '10/07/2025 - Retorno hipertensão',
+          '15/07/2025 - Exames de rotina'
+        ]
       },
       {
         id: 2,
@@ -209,7 +160,8 @@ onMounted(() => {
         cpf: '987.654.321-00',
         proximaConsulta: '22/08/2025',
         status: 'Inativo',
-        history: ['Consulta 01 - 01/06/2025']
+        avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
+        history: ['01/06/2025 - Consulta inicial']
       },
       {
         id: 3,
@@ -218,371 +170,398 @@ onMounted(() => {
         cpf: '111.222.333-44',
         proximaConsulta: '25/08/2025',
         status: 'Ativo',
-        history: ['Consulta 01 - 05/07/2025', 'Consulta 02 - 12/07/2025']
+        avatar: 'https://randomuser.me/api/portraits/women/68.jpg',
+        history: ['05/07/2025 - Check-up anual', '12/07/2025 - Resultados']
+      },
+      {
+        id: 4,
+        nome: 'João Pedro Silva',
+        idade: 38,
+        cpf: '555.444.333-22',
+        proximaConsulta: '28/08/2025',
+        status: 'Ativo',
+        avatar: 'https://randomuser.me/api/portraits/men/45.jpg',
+        history: ['18/06/2025 - Dor torácica']
+      },
+      {
+        id: 5,
+        nome: 'Mariana Costa',
+        idade: 27,
+        cpf: '999.888.777-66',
+        proximaConsulta: '30/08/2025',
+        status: 'Ativo',
+        avatar: 'https://randomuser.me/api/portraits/women/22.jpg',
+        history: ['20/07/2025 - Pré-natal']
       }
     ]
     loading.value = false
-  }, 800)
+  }, 900)
 })
 
 const filteredPacientes = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
+  const q = searchQuery.value.toLowerCase().trim()
   if (!q) return pacientes.value
-  return pacientes.value.filter((p) => p.nome.toLowerCase().includes(q))
+  return pacientes.value.filter(
+    (p) =>
+      p.nome.toLowerCase().includes(q) || p.cpf.includes(q.replace(/\D/g, ''))
+  )
 })
 
 function openModal(paciente) {
   selectedPaciente.value = paciente
   modalOpen.value = true
+  nextTick(() => modalRef.value?.focus())
 }
+
 function closeModal() {
   modalOpen.value = false
 }
-function enviarMensagem(paciente) {
-  alert(`Enviar mensagem para ${paciente.nome}`)
-}
-function buscarPacientes() {
-  // Mantido para ações futuras (chamar API). O filtro já é reativo ao searchQuery.
-}
 
-watch(modalOpen, async (val) => {
-  if (val) {
-    await nextTick()
-    const el = document.getElementById('pacientes-modal')
-    if (el) el.focus()
-  }
-})
+function enviarMensagem(paciente) {
+  alert(`Enviando mensagem para ${paciente.nome}...`)
+}
 </script>
 
 <style scoped>
-/* ====== Theme (escopo do componente) ====== */
-.pacientes-container {
-  --bg: #f9fafb;
-  --text: #1e293b;
-  --muted: #64748b;
-  --card: #ffffff;
-  --primary: #2563eb;
-  --primary-600: #1d4ed8;
-  --primary-700: #1e40af;
-  --success-bg: #dcfce7;
-  --success: #15803d;
-  --danger-bg: #fee2e2;
-  --danger: #b91c1c;
-  --shadow: 0 8px 24px rgba(2, 6, 23, 0.08);
-}
-
-/* ====== Layout ====== */
-.pacientes-container {
-  padding: 2rem;
-  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial,
-    sans-serif;
-  background: var(--bg);
+.pacientes-page {
   min-height: 100vh;
-  color: var(--text);
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+  padding: 2rem;
+  font-family: 'Inter', sans-serif;
+  color: #1e293b;
 }
-.page-title {
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--text);
-  margin-bottom: 1.25rem;
-  text-align: center;
-}
-
-/* ====== Filtro ====== */
-.filter-bar {
+.page-header {
   display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2.5rem;
+  flex-wrap: wrap;
+  gap: 1.5rem;
 }
-.filter-bar input {
+.page-header h1 {
+  font-size: 2.6rem;
+  font-weight: 900;
+  margin: 0;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.search-container {
   flex: 1;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
+  max-width: 500px;
+  width: 100%;
+}
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-box input {
+  width: 100%;
+  padding: 1rem 1.2rem 1rem 3.2rem;
+  border-radius: 16px;
+  border: 2px solid #e2e8f0;
+  background: white;
   font-size: 1rem;
-  transition: 0.2s;
-  background: #fff;
+  transition: all 0.3s;
 }
-.filter-bar input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+.search-box input:focus {
   outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
 }
-.btn-primary {
-  background: var(--primary);
-  color: #fff;
-  border: none;
-  padding: 12px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-weight: 700;
-  transition: background 0.2s, transform 0.06s;
+.search-icon {
+  position: absolute;
+  left: 1rem;
+  color: #94a3b8;
+  font-size: 1.3rem;
+  pointer-events: none;
 }
-.btn-primary:hover {
-  background: var(--primary-600);
+.loading-state {
+  text-align: center;
+  padding: 6rem 0;
 }
-.btn-primary:active {
-  transform: translateY(1px);
-}
-.btn-primary:focus-visible {
-  outline: 2px solid var(--primary-700);
-  outline-offset: 2px;
-}
-
-/* ====== Loader ====== */
-.loader {
-  width: 52px;
-  height: 52px;
-  border: 5px solid #e5e7eb;
-  border-top: 5px solid var(--primary);
+.spinner {
+  width: 80px;
+  height: 80px;
+  border: 6px solid #e0e7ff;
+  border-top: 6px solid #8b5cf6;
   border-radius: 50%;
-  margin: 56px auto;
   animation: spin 1s linear infinite;
+  margin: 0 auto 1.5rem;
 }
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
-
-/* ====== Tabela Desktop ====== */
-.table-wrapper {
-  overflow-x: auto;
-}
-.pacientes-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--card);
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: var(--shadow);
-}
-.pacientes-table th,
-.pacientes-table td {
-  padding: 14px 18px;
-  text-align: left;
-}
-.pacientes-table thead {
-  background: var(--primary);
-  color: #fff;
-  font-weight: 700;
-}
-.pacientes-table tbody tr {
-  border-bottom: 1px solid #eef2f7;
-}
-.pacientes-table tbody tr:hover {
-  background: #f8fbff;
-}
-.th-acoes,
-.td-acoes {
-  width: 80px;
-}
-
-/* ====== Status ====== */
-.status {
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  display: inline-block;
-}
-.status.ativo {
-  background: var(--success-bg);
-  color: var(--success);
-}
-.status.inativo {
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-
-/* ====== Ícones/Ações ====== */
-.btn-icon {
-  background: transparent;
-  border: none;
-  color: var(--primary);
-  font-size: 18px;
-  cursor: pointer;
-  transition: 0.2s;
-}
-.btn-icon:hover {
-  color: var(--primary-600);
-}
-.btn-icon:focus-visible {
-  outline: 2px solid var(--primary-700);
-  outline-offset: 2px;
-}
-
-/* ====== Cards Mobile ====== */
-.cards-mobile {
-  display: none;
+.pacientes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.8rem;
 }
 .paciente-card {
-  background: var(--card);
-  border-radius: 14px;
-  padding: 16px;
-  box-shadow: var(--shadow);
-  margin-bottom: 15px;
-  transition: transform 0.2s ease;
+  background: white;
+  border-radius: 24px;
+  padding: 1.8rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  transition: all 0.4s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.paciente-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
 }
 .paciente-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-12px);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
 }
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  gap: 1.2rem;
+  margin-bottom: 1rem;
 }
-.card-actions {
-  margin-top: 12px;
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 4px solid #e0e7ff;
+  flex-shrink: 0;
+}
+.card-header .info h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+.card-header .info p {
+  margin: 0.4rem 0 0;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+.status-badge {
+  margin-left: auto;
+  padding: 6px 14px;
+  border-radius: 30px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.status-badge.ativo {
+  background: #dcfce7;
+  color: #15803d;
+}
+.status-badge.inativo {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.card-body p {
+  margin: 0.8rem 0;
+  color: #475569;
+}
+.card-footer {
+  margin-top: 1.2rem;
+  text-align: right;
+}
+.btn-small.primary {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
+  border: none;
+  padding: 0.7rem 1.4rem;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.btn-small.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(139, 92, 246, 0.3);
+}
+.empty-state {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 4rem;
+  color: #94a3b8;
+  font-size: 1.2rem;
 }
 
-/* ====== Modal ====== */
+/* Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px);
   display: flex;
-  justify-content: center;
   align-items: center;
-  z-index: 1000;
+  justify-content: center;
+  z-index: 2000;
+  padding: 20px;
 }
-.modal {
-  background: var(--card);
-  border-radius: 14px;
-  width: 92%;
-  max-width: 540px;
-  box-shadow: 0 12px 38px rgba(2, 6, 23, 0.2);
-  animation: slideUp 0.25s ease;
+.modal-content {
+  background: white;
+  border-radius: 24px;
+  max-width: 620px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.3);
+  position: relative;
+  animation: modalPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  outline: none;
 }
-@keyframes slideUp {
+@keyframes modalPop {
   from {
-    transform: translateY(24px);
+    transform: scale(0.85);
     opacity: 0;
   }
   to {
-    transform: translateY(0);
+    transform: scale(1);
     opacity: 1;
   }
 }
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 18px;
-  border-bottom: 1px solid #eef2f7;
-}
-.modal-title {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--text);
-}
-.close-btn {
-  background: transparent;
+.modal-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: #f1f5f9;
   border: none;
-  font-size: 28px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 24px;
   cursor: pointer;
-  color: var(--muted);
+  z-index: 10;
 }
-.close-btn:hover {
-  color: var(--text);
+.modal-header-gradient {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
+  padding: 40px 40px 30px;
+  border-radius: 24px 24px 0 0;
+  margin: -32px -32px 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.avatar-large {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 6px solid white;
+  flex-shrink: 0;
+}
+.modal-header-gradient h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+.modal-header-gradient p {
+  margin: 8px 0 0;
+  opacity: 0.9;
+  font-size: 1.1rem;
 }
 .modal-body {
-  padding: 16px 18px;
+  padding: 0 40px 40px;
 }
-.modal-body .info-grid {
+.info-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 16px;
+  margin-bottom: 24px;
+  font-size: 1.05rem;
+}
+.status-inline.ativo,
+.status-inline.inativo {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.status-inline.ativo {
+  background: #dcfce7;
+  color: #15803d;
+}
+.status-inline.inativo {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 .modal-body h3 {
-  margin: 8px 0 10px;
-  font-size: 1.05rem;
-  color: var(--text);
+  margin: 24px 0 12px;
+  color: #1e293b;
+  font-size: 1.3rem;
 }
 .history-list {
-  padding-left: 18px;
-  color: #475569;
-  font-size: 0.95rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
-.modal-footer {
+.history-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+  color: #475569;
+}
+.history-list li:last-child {
+  border-bottom: none;
+}
+.modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 18px;
-  border-top: 1px solid #eef2f7;
+  gap: 12px;
+  margin-top: 32px;
 }
-.btn {
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-  font-weight: 700;
-  background: #cbd5e1;
-  color: #0f172a;
-  transition: 0.2s;
-}
-.btn:hover {
-  filter: brightness(0.95);
-}
-.btn.btn-primary {
-  background: var(--primary);
-  color: #fff;
-}
-.btn.btn-primary:hover {
-  background: var(--primary-600);
-}
-
-/* ====== Vazio ====== */
-.no-results {
-  text-align: center;
-  color: var(--muted);
+.btn-outline {
+  background: transparent;
+  color: #64748b;
+  border: 2px solid #e2e8f0;
+  padding: 0.8rem 1.6rem;
+  border-radius: 12px;
   font-weight: 600;
-  margin-top: 20px;
+  cursor: pointer;
+}
+.btn-primary-gradient {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
+  border: none;
+  padding: 0.8rem 1.8rem;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.3);
+}
+.btn-primary-gradient:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 15px 35px rgba(139, 92, 246, 0.4);
 }
 
-/* ====== Animações base ====== */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* ====== Responsivo ====== */
-@media (max-width: 900px) {
-  .modal-body .info-grid {
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-container {
+    max-width: none;
+  }
+  .pacientes-grid {
     grid-template-columns: 1fr;
   }
-}
-@media (max-width: 768px) {
-  .desktop-only {
-    display: none;
+  .modal-header-gradient {
+    flex-direction: column;
+    text-align: center;
+    padding: 32px 24px;
+    gap: 16px;
   }
-  .cards-mobile {
-    display: block;
+  .info-grid {
+    grid-template-columns: 1fr;
   }
-}
-@media (max-width: 520px) {
-  .filter-bar {
-    gap: 8px;
-  }
-  .btn-primary {
-    padding: 10px 12px;
-  }
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 </style>

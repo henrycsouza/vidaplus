@@ -1,60 +1,67 @@
 <template>
-  <div class="medication-container">
-    <h1 class="page-title">💊 Minhas Medicações</h1>
+  <div class="medicacoes-page">
+    <header class="page-header">
+      <h1>Minhas Medicações</h1>
+      <p class="subtitle">Gerencie e acompanhe suas doses diárias</p>
+    </header>
 
     <!-- Loader -->
-    <div v-if="loading" class="loader"></div>
+    <div v-if="loading" class="loader-wrapper">
+      <div class="loader"></div>
+    </div>
 
-    <!-- Lista de medicações -->
-    <div v-else>
-      <div v-for="med in medications" :key="med.id" class="med-card">
-        <!-- Foto da medicação -->
-        <img
-          v-if="med.image"
-          :src="med.image"
-          :alt="`Foto do medicamento ${med.name}`"
-          class="med-image"
-        />
+    <!-- Lista de Medicações -->
+    <div v-else class="medications-grid">
+      <div
+        v-for="med in medications"
+        :key="med.id"
+        class="med-card"
+        :class="{ taken: med.taken }"
+      >
+        <div class="card-header-bar"></div>
 
-        <div class="med-info">
-          <h2>{{ med.name }}</h2>
-          <p class="med-desc">{{ med.description }}</p>
-          <p class="med-dosage"><strong>Dosagem:</strong> {{ med.dosage }}</p>
+        <div class="med-content">
+          <div class="med-info">
+            <h3>{{ med.name }}</h3>
+            <p class="dosage">{{ med.dosage }}</p>
+            <p class="description">{{ med.description }}</p>
+          </div>
+
+          <div class="med-status">
+            <div v-if="med.taken" class="taken-badge">Tomado hoje</div>
+            <button v-else @click="markAsTaken(med)" class="btn-mark">
+              Marcar como tomado
+            </button>
+          </div>
         </div>
-
-        <!-- Ação -->
-        <button
-          class="action-btn"
-          @click="markAsTaken(med)"
-          :disabled="med.taken"
-        >
-          {{ med.taken ? '✅ Tomado' : 'Marcar como tomado' }}
-        </button>
       </div>
 
-      <!-- Caso não tenha medicação -->
-      <p v-if="medications.length === 0" class="empty">
-        Nenhuma medicação cadastrada.
-      </p>
+      <!-- Estado vazio -->
+      <div v-if="medications.length === 0" class="empty-state">
+        <div class="empty-icon">Pill</div>
+        <p>Nenhuma medicação cadastrada no momento.</p>
+      </div>
     </div>
 
     <!-- Histórico -->
-    <section v-if="history.length > 0" class="history">
-      <h2>📜 Histórico de medicações tomadas</h2>
-      <ul>
-        <li v-for="(med, index) in history" :key="index">
-          <span>{{ med.name }}</span> —
-          <small>{{ med.date }}</small>
-        </li>
-      </ul>
+    <section v-if="history.length" class="history-section">
+      <h2>Histórico de Doses Tomadas</h2>
+      <div class="history-list">
+        <div v-for="(item, i) in history" :key="i" class="history-item">
+          <div class="pill">Pill</div>
+          <div class="info">
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.date }}</small>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- Mensagens de feedback -->
-    <transition name="fade">
-      <p v-if="successMessage" class="success">{{ successMessage }}</p>
-    </transition>
-    <transition name="fade">
-      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <!-- Toast -->
+    <transition name="toast">
+      <div v-if="toast.show" class="toast" :class="toast.type">
+        {{ toast.message }}
+      </div>
     </transition>
   </div>
 </template>
@@ -64,76 +71,106 @@ import { ref, onMounted } from 'vue'
 
 const loading = ref(true)
 const medications = ref([])
-const successMessage = ref('')
-const errorMessage = ref('')
 const history = ref([])
+const toast = ref({ show: false, message: '', type: 'success' })
 
-// Simula carregamento das medicações
 onMounted(async () => {
-  try {
-    await new Promise((resolve) => setTimeout(resolve, 1200)) // Simula API
-    medications.value = [
-      {
-        id: 1,
-        name: 'Paracetamol',
-        description: 'Analgésico para dor de cabeça e febre.',
-        dosage: '500mg - 1x a cada 8h',
-        image: '/paracetamol.webp',
-        taken: false
-      },
-      {
-        id: 2,
-        name: 'Amoxicilina',
-        description: 'Antibiótico para infecções bacterianas.',
-        dosage: '500mg - 1x a cada 12h',
-        image: '/amoxicilina.webp',
-        taken: false
-      }
-    ]
-  } catch {
-    errorMessage.value = 'Erro ao carregar medicações.'
-  } finally {
-    loading.value = false
-  }
+  await new Promise((r) => setTimeout(r, 1000))
+
+  medications.value = [
+    {
+      id: 1,
+      name: 'Paracetamol 750mg',
+      description: 'Para dor de cabeça e febre',
+      dosage: '1 comprimido a cada 8 horas',
+      taken: false
+    },
+    {
+      id: 2,
+      name: 'Amoxicilina 500mg',
+      description: 'Antibiótico — completar 7 dias',
+      dosage: '1 cápsula a cada 12 horas',
+      taken: true
+    },
+    {
+      id: 3,
+      name: 'Losartana 50mg',
+      description: 'Controle da hipertensão',
+      dosage: '1 comprimido por dia, pela manhã',
+      taken: false
+    }
+  ]
+
+  loading.value = false
 })
 
-// Marca como tomada
 function markAsTaken(med) {
-  if (!med || med.taken) return
+  if (med.taken) return
   med.taken = true
-  const now = new Date().toLocaleString('pt-BR')
-  history.value.unshift({ name: med.name, date: now })
-  successMessage.value = `${med.name} marcado como tomado!`
-  setTimeout(() => (successMessage.value = ''), 3000)
+
+  const now = new Date().toLocaleString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: 'short'
+  })
+
+  history.value.unshift({
+    name: med.name,
+    date: `Hoje às ${now.split(',')[1]}`
+  })
+
+  toast.value = {
+    show: true,
+    message: `${med.name} marcado como tomado!`,
+    type: 'success'
+  }
+
+  setTimeout(() => (toast.value.show = false), 3000)
 }
 </script>
 
 <style scoped>
-/* ===== Container ===== */
-.medication-container {
-  padding: 2rem 1rem;
-  max-width: 800px;
-  margin: 0 auto;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+.medicacoes-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+  padding: 2rem;
+  font-family: 'Inter', sans-serif;
 }
 
-.page-title {
+.page-header {
   text-align: center;
-  margin-bottom: 2rem;
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #1e293b;
+  margin-bottom: 3rem;
 }
 
-/* ===== Loader ===== */
+.page-header h1 {
+  font-size: 2.8rem;
+  font-weight: 900;
+  margin: 0 0 0.5rem;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+  color: #64748b;
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+/* Loader */
+.loader-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 4rem 0;
+}
 .loader {
-  border: 6px solid #e2e8f0;
-  border-top: 6px solid #4f46e5;
+  width: 60px;
+  height: 60px;
+  border: 5px solid #e2e8f0;
+  border-top-color: #8b5cf6;
   border-radius: 50%;
-  width: 50px;
-  height: 50px;
-  animation: spin 1s linear infinite;
-  margin: 3rem auto;
+  animation: spin 1s ease-in-out infinite;
 }
 @keyframes spin {
   to {
@@ -141,148 +178,198 @@ function markAsTaken(med) {
   }
 }
 
-/* ===== Card ===== */
+/* Grid */
+.medications-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 2rem;
+}
+
+/* Card */
 .med-card {
-  display: flex;
-  align-items: center;
   background: white;
-  padding: 1.2rem;
-  margin-bottom: 1rem;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  gap: 1rem;
-  transition: transform 0.2s ease;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.1);
+  transition: all 0.4s ease;
 }
 
 .med-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-10px);
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.16);
 }
 
-.med-image {
-  border-radius: 10px;
-  width: 90px;
-  height: 90px;
-  object-fit: cover;
+.card-header-bar {
+  height: 6px;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
 }
 
-.med-info {
-  flex: 1;
+.med-card.taken .card-header-bar {
+  background: linear-gradient(90deg, #10b981, #059669);
 }
 
-.med-info h2 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
+.med-content {
+  padding: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.med-info h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+  font-weight: 800;
   color: #1e293b;
 }
 
-.med-desc {
-  color: #475569;
-  font-size: 0.9rem;
-  margin: 0.3rem 0;
+.dosage {
+  font-weight: 600;
+  color: #8b5cf6;
+  margin: 0 0 0.4rem;
 }
 
-.med-dosage {
-  font-size: 0.85rem;
+.description {
   color: #64748b;
+  font-size: 0.95rem;
+  margin: 0;
 }
 
-/* ===== Botão ===== */
-.action-btn {
-  background: #4f46e5;
+.med-status {
+  text-align: right;
+}
+
+.taken-badge {
+  background: #ecfdf5;
+  color: #059669;
+  padding: 0.8rem 1.4rem;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: 2px solid #10b981;
+}
+
+.btn-mark {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
   color: white;
   border: none;
-  padding: 0.6rem 1rem;
-  border-radius: 8px;
+  padding: 0.9rem 1.8rem;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.95rem;
   cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 500;
   transition: all 0.3s;
 }
 
-.action-btn:hover:not(:disabled) {
-  background: #4338ca;
-  transform: scale(1.05);
+.btn-mark:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
 }
 
-.action-btn:disabled {
-  background: #94a3b8;
-  cursor: not-allowed;
+/* Empty & Histórico */
+.empty-state,
+.history-section {
+  text-align: center;
+  max-width: 800px;
+  margin: 4rem auto;
+  color: #94a3b8;
 }
 
-/* ===== Histórico ===== */
-.history {
-  margin-top: 2rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  padding: 1rem;
-  border-radius: 10px;
+.empty-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
 }
 
-.history h2 {
-  font-size: 1.2rem;
-  margin-bottom: 0.8rem;
+.history-section h2 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, #10b981, #059669);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.history-list {
+  background: white;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+}
+
+.history-item {
+  padding: 1.2rem 1.8rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.history-item:last-child {
+  border: none;
+}
+
+.pill {
+  font-size: 1.6rem;
+}
+.info strong {
+  display: block;
   color: #1e293b;
 }
-
-.history ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.info small {
+  color: #64748b;
 }
 
-.history li {
-  padding: 0.5rem 0;
-  font-size: 0.9rem;
-  color: #334155;
-  border-bottom: 1px solid #e2e8f0;
-}
-.history li:last-child {
-  border-bottom: none;
-}
-
-/* ===== Feedback ===== */
-.success,
-.error {
-  text-align: center;
-  margin-top: 1rem;
-  font-weight: 500;
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  padding: 1rem 2rem;
+  border-radius: 16px;
+  font-weight: 600;
+  box-shadow: 0 15px 40px rgba(16, 185, 129, 0.4);
+  z-index: 10000;
+  animation: slideUp 0.5s ease;
 }
 
-.success {
-  color: #16a34a;
+@keyframes slideUp {
+  from {
+    transform: translate(-50%, 100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
 }
 
-.error {
-  color: #dc2626;
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.4s;
+}
+.toast-leave-to {
+  transform: translate(-50%, 100px);
+  opacity: 0;
 }
 
-/* ===== Responsividade ===== */
-@media (max-width: 600px) {
-  .med-card {
+/* Responsivo */
+@media (max-width: 768px) {
+  .med-content {
     flex-direction: column;
     text-align: center;
+    gap: 1.5rem;
   }
-
-  .med-image {
+  .med-status {
+    text-align: center;
     width: 100%;
-    max-width: 200px;
-    height: auto;
   }
-
-  .action-btn {
+  .btn-mark {
     width: 100%;
-    margin-top: 0.8rem;
   }
-}
-
-/* ===== Animations ===== */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.5s;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 </style>

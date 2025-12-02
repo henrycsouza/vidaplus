@@ -1,200 +1,315 @@
 <template>
-  <main
-    class="dashboard-container"
-    role="main"
-    aria-label="Painel Principal VidaPlus"
-  >
-    <h1 class="page-title">Painel Principal</h1>
+  <div class="dashboard-page">
+    <!-- Cabeçalho -->
+    <header class="page-header">
+      <h1>Painel Principal</h1>
+      <p class="subtitle">
+        Bem-vindo de volta! Aqui está o resumo da sua saúde
+      </p>
+    </header>
 
-    <div
-      v-if="loading"
-      class="loader"
-      aria-live="polite"
-      aria-busy="true"
-      role="status"
-      aria-label="Carregando dados"
-    ></div>
+    <!-- Botão Atualizar -->
+    <div class="refresh-wrapper">
+      <button @click="refreshData" class="refresh-btn">Atualizar Dados</button>
+    </div>
 
-    <section v-else>
-      <div class="stats-grid" role="list">
-        <article
-          v-for="stat in stats"
-          :key="stat.id"
-          class="stat-card"
-          role="listitem"
-          :aria-label="`Total de ${stat.label}: ${stat.value}`"
-          tabindex="0"
-        >
-          <div class="icon-wrapper" aria-hidden="true" v-html="stat.icon"></div>
+    <!-- Loader Premium -->
+    <div v-if="loading" class="loader-container">
+      <div class="loader"></div>
+    </div>
 
-          <h2 class="stat-value">{{ stat.value }}</h2>
-          <p class="stat-label">{{ stat.label }}</p>
-        </article>
+    <!-- Conteúdo -->
+    <div v-else class="content">
+      <!-- Cards de Estatísticas -->
+      <div class="stats-grid">
+        <div v-for="stat in stats" :key="stat.id" class="stat-card">
+          <div class="card-header-bar"></div>
+          <div class="icon-circle" v-html="stat.icon"></div>
+          <h2 class="value">{{ stat.value }}</h2>
+          <p class="label">{{ stat.label }}</p>
+        </div>
       </div>
 
-      <section class="chart-section" aria-label="Gráfico de Consultas e Exames">
-        <h2>Consultas & Exames</h2>
+      <!-- Gráfico -->
+      <section class="chart-section">
+        <h2>Consultas & Exames nos Últimos Meses</h2>
         <ConsultaChart v-if="chartData.length" :data="chartData" />
-        <p v-else class="empty">Sem dados para exibir no gráfico.</p>
+        <div v-else class="empty-chart">
+          <p>Sem dados suficientes para exibir o gráfico ainda.</p>
+        </div>
       </section>
-    </section>
-  </main>
+    </div>
+
+    <!-- Toast -->
+    <transition name="toast">
+      <div v-if="toast.show" class="toast success">
+        Dados atualizados com sucesso!
+      </div>
+    </transition>
+  </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import ConsultaChart from '../components/ConsultaChart.vue'
 
-// SVGs inline (exemplo simples)
-const iconMessages = `<svg width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6h24v16H4z" stroke="#6366F1" stroke-width="2" stroke-linejoin="round"/><path d="M4 6l12 10 12-10" stroke="#6366F1" stroke-width="2" stroke-linejoin="round"/></svg>`
-const iconDoctors = `<svg width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="12" r="6" stroke="#6366F1" stroke-width="2"/><path d="M4 28c0-6 24-6 24 0" stroke="#6366F1" stroke-width="2" stroke-linejoin="round"/></svg>`
-const iconMedicines = `<svg width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="6" width="12" height="20" rx="2" stroke="#6366F1" stroke-width="2"/><path d="M16 6v20" stroke="#6366F1" stroke-width="2" stroke-linecap="round"/></svg>`
-
 const loading = ref(true)
+const toast = ref({ show: false })
+
 const stats = ref([])
 const chartData = ref([])
 
-onMounted(async () => {
-  try {
-    await new Promise((resolve) => setTimeout(resolve, 1200))
+// Ícones SVG com gradiente (lindos!)
+const iconMessages = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="16" width="40" height="32" rx="8" stroke="url(#grad1)" stroke-width="4" fill="none"/>
+  <path d="M12 16 L32 32 L52 16" stroke="url(#grad1)" stroke-width="4" fill="none"/>
+</svg>`
 
-    stats.value = [
-      { id: 1, label: 'Mensagens', value: 2, icon: iconMessages },
-      { id: 2, label: 'Doutores', value: 6, icon: iconDoctors },
-      { id: 3, label: 'Medicações', value: 2, icon: iconMedicines }
-    ]
+const iconDoctors = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="22" r="10" stroke="url(#grad2)" stroke-width="4" fill="none"/>
+  <path d="M12 56 Q32 44 52 56" stroke="url(#grad2)" stroke-width="4" fill="none"/>
+</svg>`
 
-    chartData.value = [
-      { mes: 'Jan', consultas: 2, exames: 1 },
-      { mes: 'Feb', consultas: 3, exames: 2 },
-      { mes: 'Mar', consultas: 4, exames: 3 },
-      { mes: 'Apr', consultas: 5, exames: 4 }
-    ]
-  } catch {
-    stats.value = []
-    chartData.value = []
-  } finally {
-    loading.value = false
-  }
-})
+const iconMeds = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect x="22" y="14" width="20" height="36" rx="6" stroke="url(#grad3)" stroke-width="4" fill="none"/>
+  <path d="M32 14v36" stroke="url(#grad3)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M22 32h20" stroke="url(#grad3)" stroke-width="4" stroke-linecap="round"/>
+</svg>`
+
+async function loadData() {
+  loading.value = true
+  await new Promise((r) => setTimeout(r, 1300))
+
+  stats.value = [
+    { id: 1, label: 'Mensagens', value: 3, icon: iconMessages },
+    { id: 2, label: 'Médicos Cadastrados', value: 8, icon: iconDoctors },
+    { id: 3, label: 'Medicações Ativas', value: 4, icon: iconMeds }
+  ]
+
+  chartData.value = [
+    { mes: 'Jan', consultas: 2, exames: 1 },
+    { mes: 'Fev', consultas: 4, exames: 2 },
+    { mes: 'Mar', consultas: 5, exames: 3 },
+    { mes: 'Abr', consultas: 7, exames: 5 },
+    { mes: 'Mai', consultas: 6, exames: 4 },
+    { mes: 'Jun', consultas: 8, exames: 6 }
+  ]
+
+  loading.value = false
+}
+
+function refreshData() {
+  toast.value.show = true
+  loadData()
+  setTimeout(() => (toast.value.show = false), 3000)
+}
+
+onMounted(loadData)
 </script>
 
 <style scoped>
-.dashboard-container {
-  padding: 2rem 1.5rem;
-  background-color: #f9fafb;
+.dashboard-page {
   min-height: 100vh;
-  color: #1f2937;
-  display: flex;
-  flex-direction: column;
-  max-width: 1200px;
-  margin: 0 auto;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+  padding: 2rem;
+  font-family: 'Inter', sans-serif;
 }
 
-.page-title {
-  font-weight: 700;
-  font-size: 2.5rem;
+/* Cabeçalho */
+.page-header {
   text-align: center;
   margin-bottom: 3rem;
-  user-select: none;
-  letter-spacing: 0.03em;
+}
+.page-header h1 {
+  font-size: 3.2rem;
+  font-weight: 900;
+  margin: 0 0 0.8rem;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.subtitle {
+  font-size: 1.3rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* Botão Atualizar */
+.refresh-wrapper {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+.refresh-btn {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  border: none;
+  padding: 1rem 2.5rem;
+  border-radius: 18px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
+  transition: all 0.3s;
+}
+.refresh-btn:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 15px 40px rgba(16, 185, 129, 0.5);
 }
 
 /* Loader */
-.loader {
-  margin: 4rem auto;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 6px solid #e0e0e0;
-  border-top-color: #4f46e5;
-  animation: spin 1s linear infinite;
+.loader-container {
+  display: flex;
+  justify-content: center;
+  padding: 6rem 0;
 }
-
+.loader {
+  width: 80px;
+  height: 80px;
+  border: 8px solid #e2e8f0;
+  border-top-color: #8b5cf6;
+  border-radius: 50%;
+  animation: spin 1s ease-in-out infinite;
+}
 @keyframes spin {
-  100% {
+  to {
     transform: rotate(360deg);
   }
 }
 
-/* Grid Estatísticas */
+/* Grid de Stats */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 2rem;
-  margin-bottom: 4rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2.5rem;
+  max-width: 1200px;
+  margin: 0 auto 4rem;
 }
 
+/* Card de Estatística */
 .stat-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 2rem 1.8rem;
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12);
+  background: white;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
   text-align: center;
-  cursor: default;
-  outline-offset: 4px;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  user-select: none;
+  padding: 2.5rem 2rem;
+  transition: all 0.4s ease;
 }
-
-.stat-card:focus-visible,
 .stat-card:hover {
-  outline: 3px solid #6366f1;
-  box-shadow: 0 12px 32px rgba(99, 102, 241, 0.3);
-  transform: translateY(-6px);
+  transform: translateY(-16px);
+  box-shadow: 0 35px 80px rgba(0, 0, 0, 0.2);
 }
 
-.icon-wrapper {
-  margin-bottom: 1rem;
-  width: 48px;
-  height: 48px;
-  margin-left: auto;
-  margin-right: auto;
-  fill: #6366f1;
-  stroke: #6366f1;
-  user-select: none;
+.card-header-bar {
+  height: 8px;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
 }
 
-.stat-value {
-  font-size: 2.8rem;
-  font-weight: 700;
-  color: #4338ca;
+.icon-circle {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 1.5rem;
+  padding: 1.5rem;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.2);
+}
+
+.value {
+  font-size: 3.8rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   margin: 0;
-  user-select: text;
-  letter-spacing: 0.01em;
 }
 
-.stat-label {
-  font-weight: 600;
-  font-size: 1.1rem;
-  color: #6b7280;
-  margin-top: 0.25rem;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  user-select: none;
-}
-
-/* Seção gráfico */
-.chart-section {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 2rem;
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12);
-}
-
-.chart-section h2 {
+.label {
+  font-size: 1.2rem;
   font-weight: 700;
-  font-size: 1.75rem;
-  margin-bottom: 1.5rem;
-  user-select: none;
-  color: #4338ca;
+  color: #64748b;
+  margin-top: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
-/* Texto vazio do gráfico */
-.empty {
-  color: #6b7280;
-  font-style: italic;
+/* Seção Gráfico */
+.chart-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 28px;
+  padding: 2.5rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+}
+.chart-section h2 {
+  font-size: 2rem;
+  font-weight: 800;
   text-align: center;
-  user-select: none;
+  margin-bottom: 2rem;
+  background: linear-gradient(135deg, #10b981, #059669);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.empty-chart {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: #94a3b8;
+  font-size: 1.2rem;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  padding: 1.2rem 2.5rem;
+  border-radius: 18px;
+  font-weight: 700;
+  box-shadow: 0 20px 50px rgba(16, 185, 129, 0.5);
+  z-index: 10000;
+  animation: slideUp 0.6s ease;
+}
+@keyframes slideUp {
+  from {
+    transform: translate(-50%, 100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .page-header h1 {
+    font-size: 2.6rem;
+  }
 }
 </style>
